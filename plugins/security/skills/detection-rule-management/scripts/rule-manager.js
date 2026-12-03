@@ -1,4 +1,23 @@
 #!/usr/bin/env node
+/*
+ * Copyright Elastic Technologies Inc. and/or licensed to Elastic Technologies Inc. under one
+ * or more contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright
+ * ownership. Elastic Technologies Inc. licenses this file to you under
+ * the Apache License, Version 2.0 (the "License"); you may
+ * not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
 /**
  * Detection rule management CLI wrapping the Kibana Detection Engine REST API.
  * Supports listing, searching, creating, patching, enabling/disabling rules,
@@ -464,61 +483,6 @@ async function createSharedExceptionList(args, space) {
 }
 
 // ---------------------------------------------------------------------------
-// Alert volume analysis (for tuning decisions)
-// ---------------------------------------------------------------------------
-
-async function noisyRules(args) {
-  const { createClient } = await import("./es-client.js");
-  const es = createClient();
-
-  const days = parseIntArg(args.days, 7);
-  const size = parseIntArg(args.top, 20);
-
-  const query = {
-    bool: {
-      must: [{ range: { "@timestamp": { gte: `now-${days}d` } } }],
-    },
-  };
-  const aggs = {
-    by_rule: {
-      terms: {
-        field: "kibana.alert.rule.name",
-        size,
-        order: { _count: "desc" },
-      },
-      aggs: {
-        rule_id: { terms: { field: "kibana.alert.rule.uuid", size: 1 } },
-        severity: { terms: { field: "kibana.alert.severity", size: 1 } },
-        unique_agents: { cardinality: { field: "agent.id" } },
-      },
-    },
-  };
-
-  const result = await es.search({
-    index: ".alerts-security.alerts-*",
-    query,
-    aggs,
-    size: 0,
-  });
-
-  const buckets = result.aggregations?.by_rule?.buckets || [];
-  const output = buckets.map((b) => {
-    const ruleIds = b.rule_id?.buckets || [];
-    const sevs = b.severity?.buckets || [];
-    return {
-      rule_name: b.key,
-      alert_count: b.doc_count,
-      rule_uuid: ruleIds[0]?.key ?? null,
-      severity: sevs[0]?.key ?? null,
-      unique_agents: b.unique_agents?.value ?? 0,
-    };
-  });
-
-  console.log(JSON.stringify(output, null, 2));
-  return output;
-}
-
-// ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
 
@@ -657,15 +621,12 @@ async function main() {
         }
         await createSharedExceptionList(rawArgs, space);
         break;
-      case "noisy-rules":
-        await noisyRules(rawArgs);
-        break;
       case "validate-query":
         await validateQuery(rawArgs);
         break;
       default:
         console.error(
-          "Error: unknown command. Use: find, get, create, patch, enable, disable, delete, export, bulk-action, add-exception, list-exceptions, create-shared-list, noisy-rules, validate-query",
+          "Error: unknown command. Use: find, get, create, patch, enable, disable, delete, export, bulk-action, add-exception, list-exceptions, create-shared-list, validate-query",
         );
         process.exit(1);
     }

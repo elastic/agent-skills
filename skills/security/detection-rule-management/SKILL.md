@@ -5,12 +5,12 @@ description: >
   for false positives, exceptions, new coverage, noisy rules, or rule management via
   Kibana API.
 compatibility: >
-  Requires Node.js 22+, network access to Kibana and Elasticsearch. Environment variables:
-  KIBANA_URL plus KIBANA_API_KEY or KIBANA_USERNAME/KIBANA_PASSWORD; ELASTICSEARCH_URL
-  or ELASTICSEARCH_CLOUD_ID plus ELASTICSEARCH_API_KEY or ELASTICSEARCH_USERNAME/ELASTICSEARCH_PASSWORD.
+  Requires Node.js 22+ and network access to Kibana. Environment variables: KIBANA_URL
+  plus KIBANA_API_KEY or KIBANA_USERNAME/KIBANA_PASSWORD. Alert volume queries need
+  the `elastic` CLI configured for the same cluster.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.1.1
 ---
 
 # Detection Rule Management
@@ -27,29 +27,24 @@ All operations use the Kibana Detection Engine API via `rule-manager.js`.
 
 ## Prerequisites
 
-Install dependencies before first use from the `skills/security` directory:
-
-```bash
-cd skills/security && npm install
-```
-
 Set the required environment variables (or add them to a `.env` file in the workspace root):
 
 ```bash
-export ELASTICSEARCH_URL="https://your-cluster.es.cloud.example.com:443"
-export ELASTICSEARCH_API_KEY="your-api-key"
 export KIBANA_URL="https://your-cluster.kb.cloud.example.com:443"
 export KIBANA_API_KEY="your-kibana-api-key"
 ```
 
+Alert volume queries run through the [`elastic` CLI](https://github.com/elastic/cli#configuration). Check it points at
+the same cluster with `elastic status`.
+
 ## Common multi-step workflows
 
-| Task                                | Tools to call (in order)                                                                                |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Tune noisy SIEM rule**            | `rule_manager` find/noisy-rules → `run_query` (investigate FPs) → `rule_manager` patch or add-exception |
-| **Add endpoint behavior exception** | `fetch_endpoint_rule` (get rule definition from GitHub) → `add_endpoint_exception` (scoped to rule.id)  |
-| **Create new detection rule**       | `run_query` (test query against data) → `rule_manager` create                                           |
-| **Investigate rule alert volume**   | `rule_manager` get → `run_query` (query alerts index)                                                   |
+| Task                                | Tools to call (in order)                                                                                        |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Tune noisy SIEM rule**            | noisy rules query → `rule_manager` find → `run_query` (investigate FPs) → `rule_manager` patch or add-exception |
+| **Add endpoint behavior exception** | `fetch_endpoint_rule` (get rule definition from GitHub) → `add_endpoint_exception` (scoped to rule.id)          |
+| **Create new detection rule**       | `run_query` (test query against data) → `rule_manager` create                                                   |
+| **Investigate rule alert volume**   | `rule_manager` get → `run_query` (query alerts index)                                                           |
 
 For endpoint behavior rules, always fetch the rule definition first to understand query logic and existing exclusions
 before adding an exception. For SIEM rules, always investigate alert patterns with `run_query` before tuning.
@@ -62,10 +57,22 @@ the underlying scripts manually.
 
 ### Steps 1–2: Identify noisy rules and analyze false positives
 
-Find noisy rules with `noisy-rules` or `find`, then get the rule definition and investigate alerts:
+Find the noisiest rules by alert volume over the last 7 days (top 20, with each rule's UUID, severity and number of
+distinct agents):
 
 ```bash
-node skills/security/detection-rule-management/scripts/rule-manager.js noisy-rules --days 7 --top 20
+elastic es search --index '.alerts-security.alerts-*' --size 0 \
+  --query '{"range":{"@timestamp":{"gte":"now-7d"}}}' \
+  --aggregations '{"by_rule":{"terms":{"field":"kibana.alert.rule.name","size":20},"aggs":{
+    "rule_id":{"terms":{"field":"kibana.alert.rule.uuid","size":1}},
+    "severity":{"terms":{"field":"kibana.alert.severity","size":1}},
+    "unique_agents":{"cardinality":{"field":"agent.id"}}}}}'
+```
+
+Report each `by_rule` bucket's `key` (rule name), `doc_count` (alert count), `rule_id` and `severity` (first bucket key)
+and `unique_agents.value`. Then find, get the rule definition and investigate alerts:
+
+```bash
 node skills/security/detection-rule-management/scripts/rule-manager.js find --filter "alert.attributes.name:*Suspicious*" --brief
 node skills/security/detection-rule-management/scripts/rule-manager.js get --id <rule_uuid>
 node skills/security/alert-triage/scripts/run-query.js "kibana.alert.rule.name:\"<rule_name>\"" --index ".alerts-security.alerts-*" --days 7 --full
@@ -183,7 +190,8 @@ For complex rules (EQL sequences, MITRE mappings, alert suppression), use `creat
 
 ### Step 5: Monitor and iterate
 
-Monitor alert volume with `noisy-rules --days 3 --top 10` and tune false positives as needed.
+Monitor alert volume with the noisy rules query from Steps 1–2 (for example `now-3d`, top 10) and tune false positives
+as needed.
 
 ---
 
@@ -226,7 +234,6 @@ All commands are run from the workspace root. All output is JSON unless noted.
 | `add-exception`      | Add an exception item to a rule               |
 | `list-exceptions`    | List items on an exception list               |
 | `create-shared-list` | Create a shared exception list                |
-| `noisy-rules`        | Find noisiest rules by alert volume           |
 | `validate-query`     | Check query syntax before create/patch        |
 
 **Endpoint behavior tuning:** `fetch-endpoint-rule-from-github.js` (get rule TOML by id), `add-endpoint-exception.js`
@@ -273,14 +280,12 @@ Pass entries as `field:operator:value`. Operators: `is`, `is_not`, `is_one_of`, 
   `add-endpoint-exception`) prompt for confirmation. Pass `--yes` or `-y` to skip when called by an agent.
 - **Endpoint exceptions suppress detections globally.** Always scope exceptions to a specific rule using `rule.id` or
   `rule.name` in the entries. A broad, unscoped exception can silently reduce detection coverage.
-- Verify environment variables point to the intended cluster before running any script.
+- Verify the environment variables and the `elastic` CLI context point to the intended cluster before running anything.
 - Use `--dry-run` with `bulk-action` to preview impact before executing bulk changes.
 
 ## Environment variables
 
-| Variable                | Required | Description                                     |
-| ----------------------- | -------- | ----------------------------------------------- |
-| `ELASTICSEARCH_URL`     | Yes      | Elasticsearch URL (for noisy-rules aggregation) |
-| `ELASTICSEARCH_API_KEY` | Yes      | Elasticsearch API key                           |
-| `KIBANA_URL`            | Yes      | Kibana URL (for rules API)                      |
-| `KIBANA_API_KEY`        | Yes      | Kibana API key                                  |
+| Variable         | Required | Description                |
+| ---------------- | -------- | -------------------------- |
+| `KIBANA_URL`     | Yes      | Kibana URL (for rules API) |
+| `KIBANA_API_KEY` | Yes      | Kibana API key             |

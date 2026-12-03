@@ -156,9 +156,7 @@ Bulk edit sub-actions (`edit` field):
 
 ## Environment variables
 
-| Variable                | Required | Description           |
-| ----------------------- | -------- | --------------------- |
-| `ELASTICSEARCH_URL`     | Yes      | Elasticsearch URL     |
-| `ELASTICSEARCH_API_KEY` | Yes      | Elasticsearch API key |
-| `KIBANA_URL`            | Yes      | Kibana URL            |
-| `KIBANA_API_KEY`        | Yes      | Kibana API key        |
+| Variable         | Required | Description    |
+| ---------------- | -------- | -------------- |
+| `KIBANA_URL`     | Yes      | Kibana URL     |
+| `KIBANA_API_KEY` | Yes      | Kibana API key |

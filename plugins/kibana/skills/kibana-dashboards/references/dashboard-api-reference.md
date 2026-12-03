@@ -315,6 +315,41 @@ Or with inline definition (recommended — properties are at config root, not ne
 }
 ```
 
+## Upsert and inline panel examples
+
+**Upsert with a deterministic id:**
+
+```json
+{
+  "title": "Sales Overview",
+  "panels": [],
+  "time_range": { "from": "now-7d", "to": "now" }
+}
+```
+
+Call `PUT kbn:/api/dashboards/eval-sales-overview` with the body above when the user supplies that id.
+
+**Inline ES|QL metric panel example** (inside `panels`):
+
+```json
+{
+  "type": "vis",
+  "id": "total-requests",
+  "grid": { "x": 0, "y": 0, "w": 12, "h": 5 },
+  "config": {
+    "type": "metric",
+    "data_source": {
+      "type": "esql",
+      "query": "FROM logs* | STATS `Total requests` = COUNT()"
+    },
+    "metrics": [{ "type": "primary", "column": "Total requests" }]
+  }
+}
+```
+
+The metric has no `title` because its label already names it, and it is a quarter-width, 5-row panel — both are design
+defaults, not stylistic choices.
+
 ## Copying Dashboards
 
 1. Call `GET kbn:/api/dashboards/{id}` on the source cluster.

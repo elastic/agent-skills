@@ -9,7 +9,7 @@ compatibility: >
   plus KIBANA_API_KEY or KIBANA_USERNAME/KIBANA_PASSWORD.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.1.1
 ---
 
 # Case Management
@@ -19,12 +19,6 @@ exclusively within Elastic Security. Cases appear in Kibana Security and can be 
 and pushed to external incident management systems via connectors.
 
 ## Prerequisites
-
-Install dependencies before first use from the `skills/security` directory:
-
-```bash
-cd skills/security && npm install
-```
 
 Set the required environment variables (or add them to a `.env` file in the workspace root):
 

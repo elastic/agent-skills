@@ -1,0 +1,21 @@
+# Troubleshooting Dashboards and Visualizations
+
+## Common issues
+
+| Error                                             | Likely cause                                                                        | Fix                                                                                                           |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 404 on GET after PUT                              | Wrong id or space                                                                   | Confirm id and retry `GET kbn:/api/dashboards/{id}`                                                           |
+| 400 validation                                    | ES\|QL column mismatch                                                              | Align `metrics[].column` / layer `column` with `STATS` aliases in the query                                   |
+| ES\|QL panel saved as data view                   | Wrong dataset type                                                                  | Use `data_source.type: "esql"`, not `data_view_reference`                                                     |
+| Empty dashboard missing time filter               | Omitted `time_range`                                                                | Include `{ "from": "now-7d", "to": "now" }` when a default range is required                                  |
+| XY chart failure                                  | Missing layer `data_source`                                                         | Put `data_source` inside each layer, not only at the root                                                     |
+| Metric value rendered green                       | `apply_color_to` without `color`                                                    | Omit both, or add a `color` config alongside `apply_color_to: "value"`                                        |
+| Metric tile is a solid colored block              | `background_chart` combined with `color` steps                                      | Lens colors the background when a trend or bar is present; drop either the background chart or the color      |
+| Metric panel: "expected at most one time tbucket" | Trend background on a `TS` query that groups by `BUCKET(@timestamp, ...)`           | Remove the `BUCKET`; the API appends `TBUCKET(75)` itself (an existing `TBUCKET` is kept)                     |
+| Trend metric shows no trend line                  | `FROM` query without `?_tstart` / `?_tend`, or `TS` query with `KEEP` after `STATS` | Add the time filter, or drop the `KEEP`; see the Metric rules in Chart Design Guidelines                      |
+| Multi-series xy chart shows no legend             | `legend.visibility` omitted, so the API set it to `hidden`                          | Set `legend: { position: "bottom", visibility: "visible" }` on charts with a breakdown or several `y` columns |
+| 400 on color config                               | Categorical mapping on a numeric column, or `steps` on a keyword column             | Match the coloring mode to the column type; see Chart Design Guidelines                                       |
+| 400 on `steps`                                    | Non-continuous ranges or missing `gte`/`lt`                                         | Every step except the first needs `gte`, every step except the last needs `lt`, the last uses `lte`           |
+| 400 on `format.duration`                          | Unit name such as `milliseconds`                                                    | Use the short unit codes `ps`, `ns`, `us`, `ms`, `s`, `min`, `h`, `d`, `w`, `mo`, `y`; `to` accepts `auto`    |
+| Control fails validation                          | Missing `data_view_id`                                                              | Look the data view up with `GET kbn:/api/data_views`, create one, or source the options from ES\|QL instead   |
+| Panels overlap or leave gaps                      | Coordinates not recomputed                                                          | Reflow with the positioning rules in the Dashboard Design Guidelines                                          |

@@ -2,8 +2,7 @@
 
 Vocabulary for classifying a Kubernetes failure, not a decision tree. Use the pivotal-signal column to recognize which
 mode you are looking at; use "Investigate" to know what else should corroborate. Field names appear here in their short
-form — see [Key fields in SKILL.md](../SKILL.md#key-fields) for the fully qualified paths and which data stream carries
-each.
+form — see [Key fields](fields.md#key-fields) for the fully qualified paths and which data stream carries each.
 
 ## Workload layer
 
@@ -60,3 +59,11 @@ Real incidents often match two modes. Examples:
 
 When two modes fit, name both in the synthesis and say which one you believe is causal and why. Do not force a single
 hypothesis when the evidence supports two.
+
+## Related automation and coverage
+
+- **Workflow:** `K8s CrashLoopBackOff Investigation` — alert-triggered automated version of the pod-level path in the
+  [investigation flow](../SKILL.md#investigation-flow). Runs deterministic ESQL + branches; this skill provides the
+  interpretation layer the workflow lacks.
+- **Forge genome library:** 16 K8s failure scenarios (OOMKill cascade, CPU throttling, probe misconfig, node NotReady,
+  admission webhook block, and so on) validating this skill's coverage.

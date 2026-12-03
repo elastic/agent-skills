@@ -6,7 +6,7 @@ description: >
   their deployment, or improve layout, sections, controls, or chart design.
 metadata:
   author: elastic
-  version: 0.4.0
+  version: 0.4.1
   universal: true
 compatibility: Kibana 9.4 or later (Dashboards and Visualizations APIs) with matching
   Elasticsearch, self-managed, Elastic Cloud Hosted, or Elastic Cloud Serverless.
@@ -42,14 +42,8 @@ directly.
 
 **Version requirement:** Kibana 9.4+ (Dashboards and Visualizations APIs).
 
-**ES|QL placement:**
-
-- Standalone library charts: `PUT kbn:/api/visualizations/{id}` with `data_source.type: "esql"`.
-- ES|QL panels embedded in a dashboard: inline `vis` panel `config` with `data_source.type: "esql"` via
-  `PUT kbn:/api/dashboards/{id}`.
-- Do not use `data_source.type: "data_view_reference"` or index-pattern aggregations when the user explicitly requests
-  ES|QL — the persisted Lens state must use a text-based ES|QL datasource (`textBased` / `esql`), not a data-view count
-  operation.
+For where ES|QL goes (standalone library charts versus inline dashboard panels), see
+[ES|QL placement](references/lens-api-reference.md#esql-placement).
 
 ## Process
 
@@ -99,60 +93,23 @@ directly.
      (equivalent to enabling time restore in the UI). Do not invent a range the user did not ask for.
    - `pinned_panels` — the controls chosen in the design step (see the Controls section of the design guidelines).
 
-   **Upsert with a deterministic id:**
+   For an upsert body with a deterministic id (for example `PUT kbn:/api/dashboards/eval-sales-overview`) and an inline
+   ES|QL metric panel, see
+   [Upsert and inline panel examples](references/dashboard-api-reference.md#upsert-and-inline-panel-examples).
 
-   ```json
-   {
-     "title": "Sales Overview",
-     "panels": [],
-     "time_range": { "from": "now-7d", "to": "now" }
-   }
-   ```
-
-   Call `PUT kbn:/api/dashboards/eval-sales-overview` with the body above when the user supplies that id.
-
-   **Inline ES|QL metric panel example** (inside `panels`):
-
-   ```json
-   {
-     "type": "vis",
-     "id": "total-requests",
-     "grid": { "x": 0, "y": 0, "w": 12, "h": 5 },
-     "config": {
-       "type": "metric",
-       "data_source": {
-         "type": "esql",
-         "query": "FROM logs* | STATS `Total requests` = COUNT()"
-       },
-       "metrics": [{ "type": "primary", "column": "Total requests" }]
-     }
-   }
-   ```
-
-   The metric has no `title` because its label already names it, and it is a quarter-width, 5-row panel — both are
-   design defaults, not stylistic choices. Prefer inline `config` properties over `config.ref_id` for portable
-   dashboards. Read [Dashboard API Reference](references/dashboard-api-reference.md) for panel types and copy workflows.
+   A metric panel doesn't need a `title` when its label already says what it measures, and it should be a quarter of the
+   grid wide and 5 rows tall. Both are design defaults, not stylistic choices. Prefer inline `config` properties over
+   `config.ref_id` for portable dashboards. Read [Dashboard API Reference](references/dashboard-api-reference.md) for
+   panel types and copy workflows.
 
 6. **Build a standalone Lens visualization when the user asks for a library chart.** Use the Visualizations API. Upsert
    with `PUT kbn:/api/visualizations/{id}` when an id is supplied; otherwise `POST kbn:/api/visualizations` and report
    the generated id from the response.
 
-   **ES|QL metric (total count from logs):**
-
-   ```json
-   {
-     "type": "metric",
-     "title": "Total Requests",
-     "data_source": {
-       "type": "esql",
-       "query": "FROM logs* | STATS count = COUNT()"
-     },
-     "metrics": [{ "type": "primary", "column": "count" }]
-   }
-   ```
-
-   Call `PUT kbn:/api/visualizations/eval-total-requests` when that id is required. The API persists a Lens saved object
-   whose datasource state uses ES|QL (`textBased` / `esql`), not an index-pattern aggregation.
+   For an ES|QL metric body (total count from logs), see the Metric Example (ES|QL) in
+   [Lens API Reference](references/lens-api-reference.md). Call `PUT kbn:/api/visualizations/eval-total-requests` when
+   that id is required. The API persists a Lens saved object whose datasource state uses ES|QL (`textBased` / `esql`),
+   not an index-pattern aggregation.
 
    Read [Lens API Reference](references/lens-api-reference.md) and
    [Chart Types Reference](references/chart-types-reference.md) for xy, gauge, heatmap, and other chart schemas, and
@@ -180,14 +137,9 @@ directly.
 The full rules live in the references; these are the ones most often missed. They apply to every dashboard and
 visualization you write.
 
-**Version-gated settings.** Everything else in this skill works on Kibana 9.4. These three need a newer Kibana; below
-that version use the fallback instead of the setting.
-
-| Setting                                                   | Needs | Fallback on older clusters                                                   |
-| --------------------------------------------------------- | ----- | ---------------------------------------------------------------------------- |
-| `options_list_control` with `values_source: "esql"`       | 9.5   | `data_view_id` and `field_name`; create a data view if none covers the index |
-| `background_chart: { type: "trend" }` on an ES\|QL metric | 9.5   | Omit `background_chart`; the metric shows the value only                     |
-| `styling: { areas: { fill: "gradient" } }`                | 9.6   | Omit `styling.areas`; areas render with a solid fill                         |
+**Version-gated settings.** All else works on Kibana 9.4. ES|QL-sourced options-list controls, metric trend backgrounds,
+and gradient area fill need 9.5 or 9.6; on older clusters use the fallbacks in
+[Version-gated settings](references/version-gated-settings.md).
 
 **Dashboard** ([Dashboard Design Guidelines](references/dashboard-design.md))
 
@@ -196,17 +148,8 @@ that version use the fallback instead of the setting.
 - Sections (`{ title, collapsed, grid: { y }, panels }` entries in `panels`) for roughly 6+ visualization panels, each
   holding only panels matching its purpose. 3–5 options-list controls in `pinned_panels` on new dashboards; on an
   all-ES|QL dashboard, source their values from an ES|QL query (`values_source: "esql"`, 9.5+) instead of a data view.
-- 48-column grid, 20–24 rows above the fold, 8–12 panels in that band. Sizes by chart type:
-
-  | Panel                     | `w`                                 | `h`   |
-  | ------------------------- | ----------------------------------- | ----- |
-  | Metric                    | 6, 8, or 12                         | 5–6   |
-  | Gauge                     | 12                                  | 8     |
-  | XY, heatmap, tag cloud    | 24 (48 for the primary time series) | 10    |
-  | Treemap / waffle / mosaic | 24                                  | 10    |
-  | Pie / donut               | 12                                  | 10    |
-  | Markdown                  | 24–48                               | 4–9   |
-  | Data table                | 24–48                               | 12–16 |
+- 48-column grid, 20–24 rows above the fold, 8–12 panels in that band. Size panels by chart type per
+  [Grid sizes by chart type](references/dashboard-design.md#grid-sizes-by-chart-type).
 
   Never make a metric or gauge full-width. Use `w` values that divide 48. Fill rows left to right; a new row's `y` is
   the previous row's `y + max(h)`; panels in a row share `h`; `x + w ≤ 48`. Kibana compacts panels upward, so blank rows
@@ -238,40 +181,8 @@ that version use the fallback instead of the setting.
 
 ## ES|QL patterns
 
-**Time series bucket** (dashboard time picker injects `?_tstart` / `?_tend`):
-
-```esql
-FROM logs*
-| WHERE @timestamp <= ?_tend AND @timestamp > ?_tstart
-| STATS count = COUNT() BY BUCKET(@timestamp, 75, ?_tstart, ?_tend)
-```
-
-See [Chart Types Reference](references/chart-types-reference.md) for axis and layer details.
-
-**Time series data stream (TSDS) xy chart.** `TS` queries accept the same `BUCKET` pattern, so the chart binds the time
-axis the same way:
-
-```esql
-TS metrics-otel-default
-| WHERE @timestamp <= ?_tend AND @timestamp > ?_tstart AND attributes.device != "lo"
-| STATS `Throughput` = SUM(RATE(metrics.system.network.io)) BY BUCKET(@timestamp, 75, ?_tstart, ?_tend), attributes.direction
-```
-
-**Metric with trend background.** The API copies the query into a hidden trendline layer and adds its own time bucket.
-On a `TS` source do not add `BUCKET` yourself and do not `KEEP` after `STATS`; on a `FROM` source keep the `?_tstart` /
-`?_tend` filter, or no trendline is built. Derive values inside `STATS`:
-
-```esql
-TS metrics-otel-default
-| WHERE attributes.state == "idle"
-| STATS `CPU busy` = 1 - AVG(metrics.system.cpu.utilization)
-```
-
-**Static reference values** — use `EVAL` in the query, then reference the column:
-
-```esql
-FROM logs* | STATS count = COUNT() | EVAL goal = 15000
-```
+See [ES|QL Patterns for Dashboard Panels](references/esql-patterns.md) for time bucketing with `?_tstart` / `?_tend`,
+TSDS xy charts, metric trend backgrounds, and static reference values.
 
 ## Examples
 
@@ -292,30 +203,14 @@ Single-chart schema examples for every chart type are in [Chart Types Reference]
 
 1. **Minimal payloads, complete presentation** — omit derivable metadata and schema defaults, but always set the
    presentation settings the design guidance calls for (formats, hidden axis titles, legend position and visibility,
-   gradient areas, metric coloring, gauge bands), subject to the version-gated table in
-   [Design essentials](#design-essentials). The API does not add these for you.
+   gradient areas, metric coloring, gauge bands), subject to the
+   [Version-gated settings](references/version-gated-settings.md). The API does not add these for you.
 2. **Read references before complex charts** — metric and xy schemas differ between data view and ES|QL; consult
    [Chart Types Reference](references/chart-types-reference.md) before generating partition or table charts.
 
 ## Common issues
 
-| Error                                             | Likely cause                                                                        | Fix                                                                                                           |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 404 on GET after PUT                              | Wrong id or space                                                                   | Confirm id and retry `GET kbn:/api/dashboards/{id}`                                                           |
-| 400 validation                                    | ES\|QL column mismatch                                                              | Align `metrics[].column` / layer `column` with `STATS` aliases in the query                                   |
-| ES\|QL panel saved as data view                   | Wrong dataset type                                                                  | Use `data_source.type: "esql"`, not `data_view_reference`                                                     |
-| Empty dashboard missing time filter               | Omitted `time_range`                                                                | Include `{ "from": "now-7d", "to": "now" }` when a default range is required                                  |
-| XY chart failure                                  | Missing layer `data_source`                                                         | Put `data_source` inside each layer, not only at the root                                                     |
-| Metric value rendered green                       | `apply_color_to` without `color`                                                    | Omit both, or add a `color` config alongside `apply_color_to: "value"`                                        |
-| Metric tile is a solid colored block              | `background_chart` combined with `color` steps                                      | Lens colors the background when a trend or bar is present; drop either the background chart or the color      |
-| Metric panel: "expected at most one time tbucket" | Trend background on a `TS` query that groups by `BUCKET(@timestamp, ...)`           | Remove the `BUCKET`; the API appends `TBUCKET(75)` itself (an existing `TBUCKET` is kept)                     |
-| Trend metric shows no trend line                  | `FROM` query without `?_tstart` / `?_tend`, or `TS` query with `KEEP` after `STATS` | Add the time filter, or drop the `KEEP`; see the Metric rules in Chart Design Guidelines                      |
-| Multi-series xy chart shows no legend             | `legend.visibility` omitted, so the API set it to `hidden`                          | Set `legend: { position: "bottom", visibility: "visible" }` on charts with a breakdown or several `y` columns |
-| 400 on color config                               | Categorical mapping on a numeric column, or `steps` on a keyword column             | Match the coloring mode to the column type; see Chart Design Guidelines                                       |
-| 400 on `steps`                                    | Non-continuous ranges or missing `gte`/`lt`                                         | Every step except the first needs `gte`, every step except the last needs `lt`, the last uses `lte`           |
-| 400 on `format.duration`                          | Unit name such as `milliseconds`                                                    | Use the short unit codes `ps`, `ns`, `us`, `ms`, `s`, `min`, `h`, `d`, `w`, `mo`, `y`; `to` accepts `auto`    |
-| Control fails validation                          | Missing `data_view_id`                                                              | Look the data view up with `GET kbn:/api/data_views`, create one, or source the options from ES\|QL instead   |
-| Panels overlap or leave gaps                      | Coordinates not recomputed                                                          | Reflow with the positioning rules in the Dashboard Design Guidelines                                          |
+See [Troubleshooting Dashboards and Visualizations](references/troubleshooting.md) for the error, cause, and fix table.
 
 ## Operations
 

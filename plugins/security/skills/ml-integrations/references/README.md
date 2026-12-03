@@ -14,6 +14,7 @@ Also requires a Platinum, Enterprise, or trial license (or Serverless), `manage_
 
 - [package-capabilities.md](package-capabilities.md) — source patterns, shared template fields, ingest-pipeline wiring,
   and Security for AI datasets
+- [install-examples.md](install-examples.md) — worked PAD and Security for AI install walkthroughs
 
 ## Using this package from agent-skills-sandbox
 
@@ -33,6 +34,7 @@ ml-integrations/
 ├── SKILL.md                          # Skill definition: metadata + process + Operations
 ├── references/
 │   ├── README.md                     # This file
+│   ├── install-examples.md           # Worked PAD and Security for AI installs
 │   └── package-capabilities.md       # Per-package patterns, templates, pipelines
 └── tests/
     ├── eval.yaml                     # Cluster-free unit + baseline suite

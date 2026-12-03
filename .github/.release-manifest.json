@@ -1,7 +1,7 @@
 {
-  "version": "0.8.0",
+  "version": "0.8.1",
   "source_repo": "elastic/agent-skills",
-  "sandbox_sha": "3d1c53654a272459781da4957efc3a6667a0aaa3",
+  "sandbox_sha": "b1022a00839009ced63785dcbf9024f5b677638c",
   "skills": {
     "skills/cloud/onboarding": {
       "name": "cloud-onboarding",
@@ -25,7 +25,7 @@
     },
     "skills/elasticsearch/elasticsearch-esql": {
       "name": "elasticsearch-esql",
-      "version": "0.10.0"
+      "version": "0.11.2"
     },
     "skills/elasticsearch/elasticsearch-index-design": {
       "name": "elasticsearch-index-design",
@@ -37,7 +37,7 @@
     },
     "skills/elasticsearch/elasticsearch-onboarding": {
       "name": "elasticsearch-onboarding",
-      "version": "0.3.0"
+      "version": "0.3.1"
     },
     "skills/elasticsearch/elasticsearch-query-optimization": {
       "name": "elasticsearch-query-optimization",
@@ -57,7 +57,7 @@
     },
     "skills/kibana/kibana-alerting-rules": {
       "name": "kibana-alerting-rules",
-      "version": "0.4.0"
+      "version": "0.4.1"
     },
     "skills/kibana/kibana-anomaly-detection": {
       "name": "kibana-anomaly-detection",
@@ -73,7 +73,7 @@
     },
     "skills/kibana/kibana-dashboards": {
       "name": "kibana-dashboards",
-      "version": "0.4.0"
+      "version": "0.4.1"
     },
     "skills/kibana/kibana-workflows": {
       "name": "kibana-workflows",
@@ -85,7 +85,7 @@
     },
     "skills/observability/k8s-investigation": {
       "name": "observability-k8s-investigation",
-      "version": "0.5.1"
+      "version": "0.5.2"
     },
     "skills/observability/llm-obs": {
       "name": "observability-llm-obs",
@@ -97,11 +97,11 @@
     },
     "skills/observability/service-reliability": {
       "name": "observability-service-reliability",
-      "version": "0.4.1"
+      "version": "0.4.2"
     },
     "skills/observability/sre-triage": {
       "name": "observability-sre-triage",
-      "version": "0.5.2"
+      "version": "0.5.3"
     },
     "skills/security/alert-analysis": {
       "name": "security-alert-analysis",
@@ -113,19 +113,19 @@
     },
     "skills/security/case-management": {
       "name": "security-case-management",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "skills/security/detection-rule-management": {
       "name": "security-detection-rule-management",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "skills/security/generate-security-sample-data": {
       "name": "security-generate-security-sample-data",
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "skills/security/ml-integrations": {
       "name": "security-ml-integrations",
-      "version": "0.2.0"
+      "version": "0.2.1"
     },
     "skills/security/threat-hunting": {
       "name": "security-threat-hunting",

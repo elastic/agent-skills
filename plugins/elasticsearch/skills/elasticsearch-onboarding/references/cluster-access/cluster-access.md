@@ -175,5 +175,4 @@ Both MCP servers are read-only. Neither one changes the write confirmation proto
 ## Agent Builder
 
 If the developer wants to go further — build custom agents, define custom tools over their indices, or expose those
-tools to other clients — point them to the **kibana-agent-builder** skill
-(`skills/kibana/kibana-agent-builder/SKILL.md`).
+tools to other clients — point them to the **kibana-agent-builder** skill.

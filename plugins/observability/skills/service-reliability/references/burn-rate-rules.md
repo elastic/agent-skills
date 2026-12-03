@@ -57,6 +57,11 @@ target automatically changes what the rule considers a burn.
 | `shortWindow`          | Still-happening lookback. Conventionally one twelfth of the long window.                            |
 | `actionGroup`          | `slo.burnRate.alert` (critical), `.high`, `.medium`, `.low` — this is what lets you route severity. |
 
+### Short windows
+
+Each window pairs a long window (does the burn rate justify alerting) with a short window (is it still happening). The
+short window is what lets a resolved incident stop alerting on its own instead of requiring someone to mute it.
+
 ## Default four-window set for a 30-day SLO
 
 These are the values Kibana proposes for a 30-day window. They are a good starting point; adjust the thresholds if the
@@ -137,3 +142,9 @@ outage into hundreds of pages.
 - No raw threshold rule already pages on the same signal — check with `GET kbn:/api/alerting/rules/_find`. The one
   legitimate overlap is a no-data rule, which covers the outage case an event-ratio SLO structurally cannot see.
 - Every window has a named first response step. A window nobody acts on should be removed, not tuned.
+
+## Snooze versus disable
+
+Disabling a rule loses its alert history and depends on someone remembering to re-enable it, so reserve
+`POST kbn:/api/alerting/rule/{id}/_disable` for rules that are wrong rather than rules that are temporarily
+inconvenient.
