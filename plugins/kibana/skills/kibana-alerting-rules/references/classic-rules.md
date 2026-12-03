@@ -8,7 +8,8 @@ Use classic rules only when the user names a classic rule type or edits an exist
 be migrated to Universal Alerting; edit them in place.
 
 Operations in this reference are written in HTTP shorthand (`kbn:/...`). Run each with the `elastic` CLI command that
-the [Operations](../SKILL.md#operations) table maps it to; the CLI handles authentication and headers.
+the [Operations](../SKILL.md#operations) table or [More operations](operations.md) maps it to; the CLI handles
+authentication and headers.
 
 ## Requirements
 

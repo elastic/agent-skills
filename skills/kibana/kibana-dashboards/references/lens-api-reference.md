@@ -89,6 +89,15 @@ Use when the user requests ES|QL. The API persists a Lens saved object backed by
 
 Reference result columns with `{ "column": "count" }` on metrics or layer axes — not `operation: "count"`.
 
+### ES|QL placement
+
+- Standalone library charts: `PUT kbn:/api/visualizations/{id}` with `data_source.type: "esql"`.
+- ES|QL panels embedded in a dashboard: inline `vis` panel `config` with `data_source.type: "esql"` via
+  `PUT kbn:/api/dashboards/{id}`.
+- Do not use `data_source.type: "data_view_reference"` or index-pattern aggregations when the user explicitly requests
+  ES|QL — the persisted Lens state must use a text-based ES|QL datasource (`textBased` / `esql`), not a data-view count
+  operation.
+
 ### Data View Dataset
 
 ```json

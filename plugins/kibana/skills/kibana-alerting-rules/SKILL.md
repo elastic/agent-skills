@@ -9,7 +9,7 @@ description: >
   rules with Terraform. Not for Security detection rules.
 metadata:
   author: elastic
-  version: 0.4.0
+  version: 0.4.1
   universal: true
 compatibility: 'Classic rules: Kibana 8.x or 9.x and every Elastic Cloud Serverless
   project. Universal Alerting: Kibana 9.6 or later, or Serverless Observability projects,
@@ -193,14 +193,8 @@ they describe.
 
 ## Common pitfalls
 
-1. **Wrong system** — creating a classic rule for a new request that did not name a classic rule type while Universal
-   Alerting is available, or editing an existing rule without looking it up in both systems.
-2. **Mixed concepts** — rule-level actions or connectors in a Universal Alerting answer, or action policies and routing
-   tags in a classic one.
-3. **Wrong notification scope** — creating policies, workflows, or actions when the user only asked for a rule, or
-   skipping notifications when the user asked to be alerted, or inventing a destination the user did not name.
-4. **Read-only violations** — creating or mutating anything when the user asked only to list or filter.
-5. **Unverified success** — reporting success without reading the rule or policy back.
+Avoid the wrong system, mixed concepts, wrong notification scope, read-only violations, and unverified success. See
+[Common pitfalls details](references/common-pitfalls.md).
 
 ## References
 
@@ -221,7 +215,8 @@ they describe.
 - [Kibana Universal Alerting API](https://www.elastic.co/docs/api/doc/kibana/group/endpoint-alerting-v2) — Request and
   response fields, bounds, and error codes. Before writing a Universal Alerting request body, read the operation's page:
   `https://www.elastic.co/docs/api/doc/kibana/operation/operation-<command>`, where `<command>` is the CLI command name
-  from the [Operations](#operations) table (for example `operation-patch-alerting-v2-action-policies-id`)
+  from the [Operations](#operations) table or [More operations](references/operations.md) (for example
+  `operation-patch-alerting-v2-action-policies-id`)
 - [Alerting concepts](https://www.elastic.co/docs/explore-analyze/alerting/alerts)
 - [Kibana Workflows](https://www.elastic.co/docs/explore-analyze/workflows)
 
@@ -229,61 +224,26 @@ they describe.
 
 `elastic kb` is shorthand for `elastic stack kb`. Universal Alerting and Workflows write commands take the JSON body
 from `--input-file '<path.json>'`. Add `--space '<space_id>'` for a non-default space. If the CLI rejects a command name
-from this table, run `elastic kb alerting-v2 --help` (or the matching command group) and use the listed name.
+from the operations table located in [More operations](references/operations.md), run `elastic kb alerting-v2 --help`
+(or the matching command group) and use the listed name.
 
-| HTTP API (shorthand)                                                  | `elastic` CLI command                                                                                                                                                                                            |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /_license`                                                       | `elastic es license get`                                                                                                                                                                                         |
-| `GET kbn:/api/status`                                                 | `elastic kb system get-status`                                                                                                                                                                                   |
-| `POST /_query`                                                        | `elastic es esql query --query '<esql>'`                                                                                                                                                                         |
-| `GET kbn:/api/alerting/v2/rules`                                      | `elastic kb alerting-v2 get-alerting-v2-rules [--filter '<kql>'] [--search '<q>'] [--page <n>] [--per-page <n>] [--sort-field <field>] [--sort-order asc\|desc]`                                                 |
-| `POST kbn:/api/alerting/v2/rules`                                     | `elastic kb alerting-v2 post-alerting-v2-rules --input-file '<rule.json>'`                                                                                                                                       |
-| `GET kbn:/api/alerting/v2/rules/{id}`                                 | `elastic kb alerting-v2 get-alerting-v2-rules-id --id '<id>'`                                                                                                                                                    |
-| `PUT kbn:/api/alerting/v2/rules/{id}`                                 | `elastic kb alerting-v2 put-alerting-v2-rules-id --id '<id>' --input-file '<rule.json>'`                                                                                                                         |
-| `PATCH kbn:/api/alerting/v2/rules/{id}`                               | `elastic kb alerting-v2 patch-alerting-v2-rules-id --id '<id>' --input-file '<patch.json>'`                                                                                                                      |
-| `DELETE kbn:/api/alerting/v2/rules/{id}`                              | `elastic kb alerting-v2 delete-alerting-v2-rules-id --id '<id>'`                                                                                                                                                 |
-| `POST kbn:/api/alerting/v2/rules/{id}/_enable`                        | `elastic kb alerting-v2 post-alerting-v2-rules-id-enable --id '<id>'`                                                                                                                                            |
-| `POST kbn:/api/alerting/v2/rules/{id}/_disable`                       | `elastic kb alerting-v2 post-alerting-v2-rules-id-disable --id '<id>'`                                                                                                                                           |
-| `POST kbn:/api/alerting/v2/rules/_bulk_enable`                        | `elastic kb alerting-v2 post-alerting-v2-rules-bulk-enable --input-file '<ids.json>'`                                                                                                                            |
-| `POST kbn:/api/alerting/v2/rules/_bulk_disable`                       | `elastic kb alerting-v2 post-alerting-v2-rules-bulk-disable --input-file '<ids.json>'`                                                                                                                           |
-| `POST kbn:/api/alerting/v2/rules/_bulk_delete`                        | `elastic kb alerting-v2 post-alerting-v2-rules-bulk-delete --input-file '<ids.json>'`                                                                                                                            |
-| `GET kbn:/api/alerting/v2/action_policies`                            | `elastic kb alerting-v2 get-alerting-v2-action-policies [--filter '<kql>'] [--search '<q>'] [--page <n>] [--per-page <n>] [--sort-field <field>] [--sort-order asc\|desc]`                                       |
-| `GET kbn:/api/alerting/v2/action_policies/{id}`                       | `elastic kb alerting-v2 get-alerting-v2-action-policies-id --id '<id>'`                                                                                                                                          |
-| `POST kbn:/api/alerting/v2/action_policies`                           | `elastic kb alerting-v2 post-alerting-v2-action-policies --input-file '<policy.json>'`                                                                                                                           |
-| `PUT kbn:/api/alerting/v2/action_policies/{id}`                       | `elastic kb alerting-v2 put-alerting-v2-action-policies-id --id '<id>' --input-file '<policy.json>'`                                                                                                             |
-| `PATCH kbn:/api/alerting/v2/action_policies/{id}`                     | `elastic kb alerting-v2 patch-alerting-v2-action-policies-id --id '<id>' --input-file '<patch.json>'`                                                                                                            |
-| `DELETE kbn:/api/alerting/v2/action_policies/{id}`                    | `elastic kb alerting-v2 delete-alerting-v2-action-policies-id --id '<id>'`                                                                                                                                       |
-| `POST kbn:/api/alerting/v2/action_policies/{id}/_enable`              | `elastic kb alerting-v2 post-alerting-v2-action-policies-id-enable --id '<id>'`                                                                                                                                  |
-| `POST kbn:/api/alerting/v2/action_policies/{id}/_disable`             | `elastic kb alerting-v2 post-alerting-v2-action-policies-id-disable --id '<id>'`                                                                                                                                 |
-| `POST kbn:/api/alerting/v2/action_policies/{id}/_snooze`              | `elastic kb alerting-v2 post-alerting-v2-action-policies-id-snooze --id '<id>' --input-file '<snooze.json>'`                                                                                                     |
-| `POST kbn:/api/alerting/v2/action_policies/{id}/_unsnooze`            | `elastic kb alerting-v2 post-alerting-v2-action-policies-id-unsnooze --id '<id>'`                                                                                                                                |
-| `POST kbn:/api/alerting/v2/action_policies/{id}/_update_api_key`      | `elastic kb alerting-v2 post-alerting-v2-action-policies-id-update-api-key --id '<id>'`                                                                                                                          |
-| `POST kbn:/api/alerting/v2/action_policies/_bulk_enable`              | `elastic kb alerting-v2 post-alerting-v2-action-policies-bulk-enable --input-file '<ids.json>'`                                                                                                                  |
-| `POST kbn:/api/alerting/v2/action_policies/_bulk_disable`             | `elastic kb alerting-v2 post-alerting-v2-action-policies-bulk-disable --input-file '<ids.json>'`                                                                                                                 |
-| `POST kbn:/api/alerting/v2/action_policies/_bulk_snooze`              | `elastic kb alerting-v2 post-alerting-v2-action-policies-bulk-snooze --input-file '<ids-and-snooze.json>'`                                                                                                       |
-| `POST kbn:/api/alerting/v2/action_policies/_bulk_unsnooze`            | `elastic kb alerting-v2 post-alerting-v2-action-policies-bulk-unsnooze --input-file '<ids.json>'`                                                                                                                |
-| `POST kbn:/api/alerting/v2/action_policies/_bulk_update_api_key`      | `elastic kb alerting-v2 post-alerting-v2-action-policies-bulk-update-api-key --input-file '<ids.json>'`                                                                                                          |
-| `POST kbn:/api/alerting/v2/action_policies/_bulk_delete`              | `elastic kb alerting-v2 post-alerting-v2-action-policies-bulk-delete --input-file '<ids.json>'`                                                                                                                  |
-| `GET kbn:/api/workflows/connectors`                                   | `elastic kb workflows get-workflows-connectors`                                                                                                                                                                  |
-| `GET kbn:/api/workflows/schema`                                       | `elastic kb workflows get-workflows-schema --loose false`                                                                                                                                                        |
-| `POST kbn:/api/workflows/test`                                        | `elastic kb workflows post-workflows-test --input-file '<test.json>'`                                                                                                                                            |
-| `GET kbn:/api/workflows/executions/{executionId}`                     | `elastic kb workflows get-workflows-executions-executionid --execution-id '<id>'`                                                                                                                                |
-| `GET kbn:/api/workflows/executions/{executionId}/logs`                | `elastic kb workflows get-workflows-executions-executionid-logs --execution-id '<id>'`                                                                                                                           |
-| `GET kbn:/api/workflows/workflow/{id}`                                | `elastic kb workflows get-workflows-workflow-id --id '<id>'`                                                                                                                                                     |
-| `POST kbn:/api/workflows/workflow`                                    | `elastic kb workflows post-workflows-workflow --input-file '<workflow.json>'`                                                                                                                                    |
-| `PUT kbn:/api/workflows/workflow/{id}`                                | `elastic kb workflows put-workflows-workflow-id --id '<id>' --input-file '<workflow.json>'`                                                                                                                      |
-| `GET kbn:/api/actions/connector/{id}`                                 | `elastic kb connectors get-actions-connector-id --id '<id>'`                                                                                                                                                     |
-| `GET kbn:/api/alerting/rules/_find`                                   | `elastic kb alerting get-alerting-rules-find [--filter '<kql>'] [--search '<q>'] [--per-page <n>] [--page <n>] [--sort-field <field>] [--sort-order asc\|desc]`                                                  |
-| `POST kbn:/api/alerting/rule/{id}`                                    | `elastic kb alerting post-alerting-rule-id --id '<id>' --name '<name>' --rule-type-id '<type>' --consumer '<consumer>' --schedule '<json>' --params '<json>' [--tags '<json>'] [--actions '<json>'] [--enabled]` |
-| `GET kbn:/api/alerting/rule/{id}`                                     | `elastic kb alerting get-alerting-rule-id --id '<id>'`                                                                                                                                                           |
-| `PUT kbn:/api/alerting/rule/{id}`                                     | `elastic kb alerting put-alerting-rule-id --id '<id>' --name '<name>' --schedule '<json>' --params '<json>' [--tags '<json>'] [--actions '<json>']`                                                              |
-| `DELETE kbn:/api/alerting/rule/{id}`                                  | `elastic kb alerting delete-alerting-rule-id --id '<id>'`                                                                                                                                                        |
-| `POST kbn:/api/alerting/rule/{id}/_enable`                            | `elastic kb alerting post-alerting-rule-id-enable --id '<id>'`                                                                                                                                                   |
-| `POST kbn:/api/alerting/rule/{id}/_disable`                           | `elastic kb alerting post-alerting-rule-id-disable --id '<id>' [--untrack]`                                                                                                                                      |
-| `POST kbn:/api/alerting/rule/{id}/_mute_all`                          | `elastic kb alerting post-alerting-rule-id-mute-all --id '<id>'`                                                                                                                                                 |
-| `POST kbn:/api/alerting/rule/{id}/_unmute_all`                        | `elastic kb alerting post-alerting-rule-id-unmute-all --id '<id>'`                                                                                                                                               |
-| `POST kbn:/api/alerting/rule/{id}/_update_api_key`                    | `elastic kb alerting post-alerting-rule-id-update-api-key --id '<id>'`                                                                                                                                           |
-| `POST kbn:/api/alerting/rule/{rule_id}/alert/{alert_id}/_mute`        | `elastic kb alerting post-alerting-rule-rule-id-alert-alert-id-mute --rule-id '<rule_id>' --alert-id '<alert_id>'`                                                                                               |
-| `POST kbn:/api/alerting/rule/{rule_id}/alert/{alert_id}/_unmute`      | `elastic kb alerting post-alerting-rule-rule-id-alert-alert-id-unmute --rule-id '<rule_id>' --alert-id '<alert_id>'`                                                                                             |
-| `POST kbn:/api/alerting/rule/{id}/snooze_schedule`                    | `elastic kb alerting post-alerting-rule-id-snooze-schedule --id '<id>' --schedule '<json>'`                                                                                                                      |
-| `DELETE kbn:/api/alerting/rule/{ruleId}/snooze_schedule/{scheduleId}` | `elastic kb alerting delete-alerting-rule-ruleid-snooze-schedule-scheduleid --rule-id '<ruleId>' --schedule-id '<scheduleId>'`                                                                                   |
+Operations used only by the references are mapped in [More operations](references/operations.md).
+
+| HTTP API (shorthand)                              | `elastic` CLI command                                                                                                                                                      |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /_license`                                   | `elastic es license get`                                                                                                                                                   |
+| `GET kbn:/api/status`                             | `elastic kb system get-status`                                                                                                                                             |
+| `POST /_query`                                    | `elastic es esql query --query '<esql>'`                                                                                                                                   |
+| `GET kbn:/api/alerting/v2/rules`                  | `elastic kb alerting-v2 get-alerting-v2-rules [--filter '<kql>'] [--search '<q>'] [--page <n>] [--per-page <n>] [--sort-field <field>] [--sort-order asc\|desc]`           |
+| `POST kbn:/api/alerting/v2/rules`                 | `elastic kb alerting-v2 post-alerting-v2-rules --input-file '<rule.json>'`                                                                                                 |
+| `GET kbn:/api/alerting/v2/rules/{id}`             | `elastic kb alerting-v2 get-alerting-v2-rules-id --id '<id>'`                                                                                                              |
+| `POST kbn:/api/alerting/v2/rules/{id}/_enable`    | `elastic kb alerting-v2 post-alerting-v2-rules-id-enable --id '<id>'`                                                                                                      |
+| `POST kbn:/api/alerting/v2/rules/{id}/_disable`   | `elastic kb alerting-v2 post-alerting-v2-rules-id-disable --id '<id>'`                                                                                                     |
+| `GET kbn:/api/alerting/v2/action_policies`        | `elastic kb alerting-v2 get-alerting-v2-action-policies [--filter '<kql>'] [--search '<q>'] [--page <n>] [--per-page <n>] [--sort-field <field>] [--sort-order asc\|desc]` |
+| `POST kbn:/api/alerting/v2/action_policies`       | `elastic kb alerting-v2 post-alerting-v2-action-policies --input-file '<policy.json>'`                                                                                     |
+| `PATCH kbn:/api/alerting/v2/action_policies/{id}` | `elastic kb alerting-v2 patch-alerting-v2-action-policies-id --id '<id>' --input-file '<patch.json>'`                                                                      |
+| `GET kbn:/api/workflows/workflow/{id}`            | `elastic kb workflows get-workflows-workflow-id --id '<id>'`                                                                                                               |
+| `GET kbn:/api/alerting/rules/_find`               | `elastic kb alerting get-alerting-rules-find [--filter '<kql>'] [--search '<q>'] [--per-page <n>] [--page <n>] [--sort-field <field>] [--sort-order asc\|desc]`            |
+| `GET kbn:/api/alerting/rule/{id}`                 | `elastic kb alerting get-alerting-rule-id --id '<id>'`                                                                                                                     |
+| `POST kbn:/api/alerting/rule/{id}/_enable`        | `elastic kb alerting post-alerting-rule-id-enable --id '<id>'`                                                                                                             |
+| `POST kbn:/api/alerting/rule/{id}/_disable`       | `elastic kb alerting post-alerting-rule-id-disable --id '<id>' [--untrack]`                                                                                                |

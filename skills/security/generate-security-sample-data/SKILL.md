@@ -10,7 +10,7 @@ compatibility: >
   or ELASTICSEARCH_CLOUD_ID plus ELASTICSEARCH_API_KEY or ELASTICSEARCH_USERNAME/ELASTICSEARCH_PASSWORD.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.1.1
 ---
 
 # Generate Security Sample Data

@@ -4,7 +4,8 @@ Action policies route Universal Alerting alerts to notifications. A rule never n
 its alerts and dispatch them to workflows.
 
 Operations in this reference are written in HTTP shorthand (`kbn:/...`). Run each with the `elastic` CLI command that
-the [Operations](../SKILL.md#operations) table maps it to; the CLI handles authentication and headers.
+the [Operations](../SKILL.md#operations) table or [More operations](operations.md) maps it to; the CLI handles
+authentication and headers.
 
 ## Contents
 

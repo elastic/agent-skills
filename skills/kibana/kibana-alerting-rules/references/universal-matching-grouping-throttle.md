@@ -3,7 +3,8 @@
 How an action policy selects alerts, batches them into notification groups, and decides when each group notifies.
 
 Operations in this reference are written in HTTP shorthand (`kbn:/...`). Run each with the `elastic` CLI command that
-the [Operations](../SKILL.md#operations) table maps it to; the CLI handles authentication and headers.
+the [Operations](../SKILL.md#operations) table or [More operations](operations.md) maps it to; the CLI handles
+authentication and headers.
 
 ## Dispatch flow
 

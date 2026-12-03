@@ -5,7 +5,8 @@ query on a schedule. It carries no notification settings: alerts reach people th
 [universal-action-policies.md](universal-action-policies.md)).
 
 Operations in this reference are written in HTTP shorthand (`kbn:/...`). Run each with the `elastic` CLI command that
-the [Operations](../SKILL.md#operations) table maps it to; the CLI handles authentication and headers.
+the [Operations](../SKILL.md#operations) table or [More operations](operations.md) maps it to; the CLI handles
+authentication and headers.
 
 ## Requirements
 

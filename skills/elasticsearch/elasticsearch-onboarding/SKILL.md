@@ -14,7 +14,7 @@ compatibility: Elasticsearch 8.x or 9.x, self-managed, Elastic Cloud Hosted, or 
   reads and writes.
 metadata:
   author: elastic
-  version: 0.3.0
+  version: 0.3.1
   universal: true
 ---
 

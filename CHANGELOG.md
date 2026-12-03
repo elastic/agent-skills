@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.8.1
+
+### Updated Skills
+
+- `skills/elasticsearch/elasticsearch-esql` (v0.10.0 → v0.11.2)
+- `skills/elasticsearch/elasticsearch-onboarding` (v0.3.0 → v0.3.1)
+- `skills/kibana/kibana-alerting-rules` (v0.4.0 → v0.4.1)
+- `skills/kibana/kibana-dashboards` (v0.4.0 → v0.4.1)
+- `skills/observability/k8s-investigation` (v0.5.1 → v0.5.2)
+- `skills/observability/service-reliability` (v0.4.1 → v0.4.2)
+- `skills/observability/sre-triage` (v0.5.2 → v0.5.3)
+- `skills/security/case-management` (v0.1.0 → v0.1.1)
+- `skills/security/detection-rule-management` (v0.1.0 → v0.1.1)
+- `skills/security/generate-security-sample-data` (v0.1.0 → v0.1.1)
+- `skills/security/ml-integrations` (v0.2.0 → v0.2.1)
+
+### Generated Artifacts
+
+- Regenerated README skill table
+
 ## v0.8.0
 
 ### New Skills

@@ -42,7 +42,7 @@ Kibana rule get by ID.
 Endpoint behavior rule definitions live in the protections-artifacts repo, not in Kibana. To get the **rule id** (UUID)
 and the rule definition:
 
-1. **Get rule.id from the alerts index** by querying with the rule name (from noisy-rules or the UI). Replace
+1. **Get rule.id from the alerts index** by querying with the rule name (from the noisy rules query or the UI). Replace
    `<rule_name>` with the exact behavior rule name (e.g. `Suspicious PowerShell Execution`):
 
 ```esql

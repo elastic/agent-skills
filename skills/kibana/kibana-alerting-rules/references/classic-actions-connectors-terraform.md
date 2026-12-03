@@ -1,5 +1,9 @@
 # Connectors, Actions, Terraform, and Workflows
 
+Operations in this reference are written in HTTP shorthand (`kbn:/...`). Run each with the `elastic` CLI command that
+the [Operations](../SKILL.md#operations) table or [More operations](operations.md) maps it to; the CLI handles
+authentication and headers.
+
 ## Actions in rules
 
 Each action references a connector by ID, an action **group**, action **params** (Mustache templates), and a per-action
