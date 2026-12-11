@@ -8,7 +8,7 @@ description: >
   begins.
 metadata:
   author: elastic
-  version: 0.2.0
+  version: 0.2.1
   universal: true
 compatibility: 'Kibana 8.x or 9.x with matching Elasticsearch — self-managed, Elastic
   Cloud Hosted, or Elastic Cloud Serverless. Read-only: no alerts are acknowledged,
@@ -31,9 +31,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -281,13 +282,3 @@ End with: "Total alerts assessed: N across M groups."
 - [Elastic Security detection alerts](https://www.elastic.co/docs/solutions/security/detect-and-alert)
 - [Entity Analytics risk scoring](https://www.elastic.co/docs/solutions/security/advanced-entity-analytics/entity-risk-scoring)
 - [Asset criticality](https://www.elastic.co/docs/solutions/security/advanced-entity-analytics/asset-criticality)
-
-## Operations
-
-| HTTP API (shorthand)            | `elastic` CLI command                                 |
-| ------------------------------- | ----------------------------------------------------- |
-| `POST /_query`                  | `elastic es esql query --format tsv --query '<esql>'` |
-| `GET /_resolve/index/{pattern}` | `elastic es indices resolve-index --name '<pattern>'` |
-
-This skill is read-only. Acknowledgement and case management operations are deliberately not bound here — use the
-**security-alert-analysis** skill for those operations.

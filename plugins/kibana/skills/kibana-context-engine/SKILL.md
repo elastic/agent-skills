@@ -7,7 +7,7 @@ description: >
   one.
 metadata:
   author: elastic
-  version: 0.2.1
+  version: 0.2.2
   universal: false
 compatibility: Kibana 9.6 or later with matching Elasticsearch, or an Elastic Serverless
   project, with the `contextEngine:enabled` advanced setting turned on in the target
@@ -27,9 +27,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -51,8 +52,7 @@ only current, active, unexpired KIs unless the query asks otherwise (see [Lifecy
 Search the AI Indices before broader retrieval whenever their KIs may cover the question. This skill reads KIs;
 generating them belongs to the Context Engine's automations and feedback loop.
 
-Three read-only Context Engine HTTP APIs back this skill. The [Operations](#operations) table maps each to its `elastic`
-CLI command:
+Three read-only Context Engine HTTP APIs back this skill.
 
 | Operation | HTTP API (shorthand)                                         | Input                        | Returns                                                                 |
 | --------- | ------------------------------------------------------------ | ---------------------------- | ----------------------------------------------------------------------- |
@@ -297,12 +297,3 @@ These failure modes look alike from the outside and have different fixes. Work d
 - Creating, updating, or deleting AI indices, and managing their `sources` / `automations` / `feedback_analysis` config.
 - Generating Knowledge Indicators, or deciding what an AI Index should contain. That is the Context Engine's automations
   and its analyze-and-improve feedback loop, not query time.
-
-## Operations
-
-| HTTP API (shorthand)                                         | `elastic` CLI command                                                                                             |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `GET kbn:/api/context_engine/ai_index`                       | `elastic kb context-engine get-context-engine-ai-index`                                                           |
-| `GET kbn:/api/context_engine/ai_index/{aiIndexId}/_describe` | `elastic kb context-engine get-context-engine-ai-index-aiindexid-describe --ai-index-id '<id>'`                   |
-| `POST kbn:/api/context_engine/ai_index/_query`               | `elastic kb context-engine post-context-engine-ai-index-query --query '<esql>' [--params '<json>'] [--limit <n>]` |
-| `GET kbn:/api/context_engine/ai_index/{aiIndexId}`           | `elastic kb context-engine get-context-engine-ai-index-aiindexid --ai-index-id '<id>'`                            |

@@ -7,7 +7,7 @@ description: >
   up after the security-alert-triage skill identifies a group to investigate.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.1.1
   universal: true
 compatibility: Kibana 8.x or 9.x with matching Elasticsearch — self-managed, Elastic
   Cloud Hosted, or Elastic Cloud Serverless. Acknowledgement uses the Detection Engine
@@ -29,9 +29,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -254,14 +255,3 @@ undo for an acknowledgement** — confirm scope first.
 - [references/classification-guide.md](references/classification-guide.md) — evidence-weighting criteria, behavioral
   weight table, and common false positive sources
 - [Elastic Security detection alerts](https://www.elastic.co/docs/solutions/security/detect-and-alert)
-
-## Operations
-
-| HTTP API (shorthand)                            | `elastic` CLI command                                                                               |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `POST /.alerts-security.alerts-*/_search`       | `elastic es search --index '.alerts-security.alerts-*' --input-file '<query.json>'`                 |
-| `POST /{index}/_search`                         | `elastic es search --index '<index>' --input-file '<query.json>'`                                   |
-| `POST /{index}/_count`                          | `elastic es count --index '<index>' --input-file '<query.json>'`                                    |
-| `POST /_query`                                  | `elastic es esql query --format tsv --query '<esql>'`                                               |
-| `GET /_resolve/index/{pattern}`                 | `elastic es indices resolve-index --name '<pattern>'`                                               |
-| `POST kbn:/api/detection_engine/signals/status` | `elastic kb security-detections-api set-alerts-status --signal-ids '<ids>' --status 'acknowledged'` |

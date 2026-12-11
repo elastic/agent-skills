@@ -17,7 +17,7 @@ compatibility: >
   need a Kibana context on the same deployment. Read-only.
 metadata:
   author: elastic
-  version: 0.2.0
+  version: 0.2.1
   universal: true
 ---
 
@@ -41,9 +41,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -60,9 +61,8 @@ useful without a cluster; one that only asks for setup is not.
 Every ES|QL query in this skill and in the provider references runs via `POST /_query`. Discovering which data streams
 and fields a deployment actually has uses `GET /_resolve/index/<pattern>` and `GET /_field_caps` (the way to learn
 whether a sparse counter has ever been mapped — see Guidelines). Active alerts are read with
-`GET kbn:/api/alerting/rules/_find`; shipped SLOs with `GET kbn:/api/observability/slos`. The [Operations](#operations)
-table maps each to its `elastic` CLI equivalent. Express predicates natively in ES|QL; do not use Query DSL or the `KQL`
-function.
+`GET kbn:/api/alerting/rules/_find`; shipped SLOs with `GET kbn:/s/{spaceId}/api/observability/slos`. Express predicates
+natively in ES|QL; do not use Query DSL or the `KQL` function.
 
 ## Router — read the provider reference first
 
@@ -172,9 +172,9 @@ ingested yet (cloud-metric pipelines typically lag by minutes — the provider r
 
 4. **Corroborate.** Siblings (`POST /_query` for the same metric across the fleet); dependent or upstream resources only
    where a real dependency exists; the implicated resource's logs in both shapes; shipped SLOs
-   (`GET kbn:/api/observability/slos`) and active alerting rules (`GET kbn:/api/alerting/rules/_find`, filtering
-   client-side for rules whose params name this resource) to anchor severity. Decision: does anything contradict the
-   classification? Anchor severity on a VIOLATED SLO or an active alert when present; never invent one.
+   (`GET kbn:/s/{spaceId}/api/observability/slos`) and active alerting rules (`GET kbn:/api/alerting/rules/_find`,
+   filtering client-side for rules whose params name this resource) to anchor severity. Decision: does anything
+   contradict the classification? Anchor severity on a VIOLATED SLO or an active alert when present; never invent one.
 
 5. **Synthesize and stop.** Terminate as soon as the evidence supports a classification at known confidence; exhaustive
    exploration is a failure mode.
@@ -214,15 +214,3 @@ A first-class outcome. Show the incident-vs-baseline numbers for the alerting me
 ratio is near 1× and the discriminating metrics are at baseline, state `ALERT FIRED BUT SYSTEM APPEARS HEALTHY`, list
 what you checked, and recommend tuning the rule (window, threshold relative to the resource's own normal) rather than
 constructing a cause from ambient fluctuation.
-
-## Operations
-
-| HTTP API (shorthand)                | `elastic` CLI command                                                  |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| `GET /`                             | `elastic es info`                                                      |
-| `POST /_query`                      | `elastic es esql query --format tsv --query '<esql>'`                  |
-| `GET /_resolve/index/<pattern>`     | `elastic es indices resolve-index --name '<pattern>'`                  |
-| `GET /<index>/_mapping`             | `elastic es indices get-mapping --index '<index>'`                     |
-| `GET /_field_caps`                  | `elastic es field-caps --index '<index>' --fields '<fields>'`          |
-| `GET kbn:/api/alerting/rules/_find` | `elastic kb alerting get-alerting-rules-find --filter '<filter>'`      |
-| `GET kbn:/api/observability/slos`   | `elastic kb slo find-slos-op --space-id '<space>' --kql-query '<kql>'` |

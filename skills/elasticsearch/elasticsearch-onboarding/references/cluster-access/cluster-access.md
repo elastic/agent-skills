@@ -11,9 +11,8 @@ description:
 The onboarding skill separates cluster interaction into **reads** and **writes**. Reads happen automatically to keep the
 agent informed. Writes require explicit developer approval so the experience stays educational.
 
-The runtime already binds this skill to the developer's cluster, so there is no connection step for the agent. Reference
-every call in HTTP-shorthand form and let the `Operations` table in `SKILL.md` translate it. Never ask the developer for
-an endpoint or a credential to perform a read you can perform yourself.
+The runtime already binds this skill to the developer's cluster, so there is no connection step for the agent. Never ask
+the developer for an endpoint or a credential to perform a read you can perform yourself.
 
 ## Reading: Inspect Before You Ask
 
@@ -175,5 +174,4 @@ Both MCP servers are read-only. Neither one changes the write confirmation proto
 ## Agent Builder
 
 If the developer wants to go further — build custom agents, define custom tools over their indices, or expose those
-tools to other clients — point them to the **kibana-agent-builder** skill
-(`skills/kibana/kibana-agent-builder/SKILL.md`).
+tools to other clients — point them to the **kibana-agent-builder** skill.

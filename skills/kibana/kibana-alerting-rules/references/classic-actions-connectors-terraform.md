@@ -1,5 +1,7 @@
 # Connectors, Actions, Terraform, and Workflows
 
+Operations in this reference are written in HTTP shorthand (`kbn:/...`).
+
 ## Actions in rules
 
 Each action references a connector by ID, an action **group**, action **params** (Mustache templates), and a per-action

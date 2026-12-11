@@ -14,7 +14,7 @@ compatibility: >
   8.11 or later. Covers Java, Python, .NET, and PHP runtimes.
 metadata:
   author: elastic
-  version: 0.3.0
+  version: 0.3.1
   universal: true
 ---
 
@@ -41,9 +41,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -238,11 +239,3 @@ step 1, which will show a traces data stream and nothing else, then remove the `
 - **Never place a credential in the skill's output or in a committed file.** `OTEL_EXPORTER_OTLP_HEADERS` belongs in the
   deployment's secret mechanism.
 - Attribution: the per-language EDOT guidance consolidated here originates with the `apm-agent-devs` team.
-
-## Operations
-
-| HTTP API (shorthand)    | `elastic` CLI command                                 |
-| ----------------------- | ----------------------------------------------------- |
-| `GET /`                 | `elastic es info`                                     |
-| `POST /_query`          | `elastic es esql query --format tsv --query '<esql>'` |
-| `GET /<index>/_mapping` | `elastic es indices get-mapping --index '<index>'`    |

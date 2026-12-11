@@ -13,7 +13,7 @@ compatibility: >
   Cloud Hosted. Depends on a configured Cloud context (see cloud-onboarding).
 metadata:
   author: elastic
-  version: 0.3.0
+  version: 0.3.1
   universal: true
 ---
 
@@ -41,9 +41,11 @@ user to add one, and **never** ask the user to paste an API key into the chat:
 
 This skill references control-plane operations in HTTP-shorthand form with the `cloud:` prefix (e.g.,
 `GET cloud:/api/v1/organizations`, `POST cloud:/api/v1/serverless/projects/elasticsearch`). The
-[Operations](#operations) table at the end of this document maps each shorthand to the equivalent `elastic cloud`
-command — always use the CLI rather than calling the HTTP API directly. Discover the organization ID from
+[CLI operations](references/cli-operations.md) reference maps each shorthand to the equivalent `elastic cloud` command —
+always use the CLI rather than calling the HTTP API directly. Discover the organization ID from
 `GET cloud:/api/v1/organizations`; do not ask the user for it.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: cloud-preamble -->
 
@@ -239,37 +241,3 @@ the template and stack version, then `POST cloud:/api/v1/deployments`, wait unti
 - Keep Serverless traffic filters and Hosted deployment traffic-filter rulesets separate — they are different APIs.
 - For granting user access and Cloud API keys, see **cloud-onboarding**; for Elasticsearch data-plane key lifecycle, see
   **elasticsearch-authn**.
-
-## Operations
-
-| HTTP API (shorthand)                                                           | `elastic` CLI command                                                                               |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `GET cloud:/api/v1/serverless/regions`                                         | `elastic cloud serverless regions list-regions`                                                     |
-| `POST cloud:/api/v1/serverless/projects/elasticsearch`                         | `elastic cloud serverless projects search create --input-file <json> --wait --save-as <ctx>`        |
-| `POST cloud:/api/v1/serverless/projects/observability`                         | `elastic cloud serverless projects observability create --input-file <json> --wait --save-as <ctx>` |
-| `POST cloud:/api/v1/serverless/projects/security`                              | `elastic cloud serverless projects security create --input-file <json> --wait --save-as <ctx>`      |
-| `GET cloud:/api/v1/serverless/projects/elasticsearch`                          | `elastic cloud serverless projects search list`                                                     |
-| `GET cloud:/api/v1/serverless/projects/elasticsearch/{id}`                     | `elastic cloud serverless projects search get --id <id>`                                            |
-| `GET cloud:/api/v1/serverless/projects/elasticsearch/{id}/status`              | `elastic cloud serverless projects search get-status --id <id>`                                     |
-| `PATCH cloud:/api/v1/serverless/projects/elasticsearch/{id}`                   | `elastic cloud serverless projects search patch --id <id> --input-file <json>`                      |
-| `DELETE cloud:/api/v1/serverless/projects/elasticsearch/{id}`                  | `elastic cloud serverless projects search delete --id <id>`                                         |
-| `POST cloud:/api/v1/serverless/projects/elasticsearch/{id}/_reset-credentials` | `elastic cloud serverless projects search reset-credentials --id <id> --save-as <ctx>`              |
-| `POST cloud:/api/v1/serverless/projects/elasticsearch/{id}/_resume`            | `elastic cloud serverless projects search resume --id <id>`                                         |
-| `GET cloud:/api/v1/serverless/traffic-filters`                                 | `elastic cloud serverless traffic-filters list-traffic-filters --region <region>`                   |
-| `POST cloud:/api/v1/serverless/traffic-filters`                                | `elastic cloud serverless traffic-filters create-traffic-filter --input-file <json>`                |
-| `GET cloud:/api/v1/serverless/traffic-filters/{id}`                            | `elastic cloud serverless traffic-filters get-traffic-filter --id <id>`                             |
-| `PATCH cloud:/api/v1/serverless/traffic-filters/{id}`                          | `elastic cloud serverless traffic-filters patch-traffic-filter --id <id> --input-file <json>`       |
-| `DELETE cloud:/api/v1/serverless/traffic-filters/{id}`                         | `elastic cloud serverless traffic-filters delete-traffic-filter --id <id>`                          |
-| `GET cloud:/api/v1/serverless/traffic-filters/metadata`                        | `elastic cloud serverless traffic-filters get-traffic-filter-metadata --region <region>`            |
-| `GET cloud:/api/v1/deployments/templates`                                      | `elastic cloud hosted deployment-templates get-deployment-templates-v2`                             |
-| `GET cloud:/api/v1/deployments`                                                | `elastic cloud hosted deployments list-deployments`                                                 |
-| `POST cloud:/api/v1/deployments`                                               | `elastic cloud hosted deployments create-deployment --input-file <json>`                            |
-| `GET cloud:/api/v1/deployments/{id}`                                           | `elastic cloud hosted deployments get-deployment --deployment-id <id>`                              |
-| `PUT cloud:/api/v1/deployments/{id}`                                           | `elastic cloud hosted deployments update-deployment --deployment-id <id> --input-file <json>`       |
-| `POST cloud:/api/v1/deployments/{id}/_shutdown`                                | `elastic cloud hosted deployments shutdown-deployment --deployment-id <id>`                         |
-| `POST cloud:/api/v1/deployments/{id}/_restore`                                 | `elastic cloud hosted deployments restore-deployment --deployment-id <id>`                          |
-| `GET /_security/_authenticate`                                                 | `elastic es security authenticate`                                                                  |
-| `POST /_security/api_key`                                                      | `elastic es security create-api-key --input-file <json>`                                            |
-
-Use the matching `projects observability …` / `projects security …` commands for observability and security project
-types.

@@ -1,8 +1,8 @@
 # SLO API request-body schemas
 
-Request bodies for `POST kbn:/api/observability/slos` (create) and `PUT kbn:/api/observability/slos/{id}` (update). The
-update body accepts the same fields as create, minus `id`; any field omitted keeps its current value, and **any change
-resets the transform and recomputes history**.
+Request bodies for `POST kbn:/s/{space_id}/api/observability/slos` (create) and
+`PUT kbn:/s/{space_id}/api/observability/slos/{id}` (update). The update body accepts the same fields as create, minus
+`id`; any field omitted keeps its current value, and **any change resets the transform and recomputes history**.
 
 Verify the exact schema for your stack version against
 [Create an SLO](https://www.elastic.co/docs/api/doc/kibana/operation/operation-createsloop) before relying on an

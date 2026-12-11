@@ -9,7 +9,7 @@ description: >
   index ingest, or cluster health.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.1.1
   universal: true
 compatibility: Elasticsearch 8.10 or later (query rules), self-managed, Elastic Cloud
   Hosted, or Elastic Cloud Serverless. Requires the `elastic` CLI ≥ 0.2 with `stack
@@ -31,9 +31,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -210,17 +211,3 @@ Mapping provides `title` and `description` as `text`, plus `brand` and `category
 - [Query Rules Reference](references/query-rules-reference.md) — criteria types, `pinned` actions, ruleset JSON, `rule`
   query wiring, test API
 - [Multi-Match Tuning](references/multi-match-tuning.md) — field boosts, operators, testing discipline, anti-patterns
-
-## Operations
-
-| HTTP API (shorthand)                             | `elastic` CLI command                                                                                                       |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `GET /`                                          | `elastic es info`                                                                                                           |
-| `GET /_cat/indices`                              | `elastic es cat indices --index '<pattern>'`                                                                                |
-| `GET /{index}/_mapping`                          | `elastic es indices get-mapping --index '<index>'`                                                                          |
-| `PUT /_query_rules/{ruleset_id}`                 | `elastic es query-rules put-ruleset --ruleset-id '<id>' --rules '<json>'`                                                   |
-| `PUT /_query_rules/{ruleset_id}/_rule/{rule_id}` | `elastic es query-rules put-rule --ruleset-id '<id>' --rule-id '<id>' --type pinned --criteria '<json>' --actions '<json>'` |
-| `GET /_query_rules/{ruleset_id}`                 | `elastic es query-rules get-ruleset --ruleset-id '<id>'`                                                                    |
-| `POST /_query_rules/{ruleset_id}/_test`          | `elastic es query-rules test --ruleset-id '<id>' --match-criteria '<json>'`                                                 |
-| `POST /{index}/_search`                          | `elastic es search --index '<index>' --query '<json>'`                                                                      |
-| `POST /{index}/_analyze`                         | `elastic es indices analyze --index '<index>' --field '<field>' --text '<text>'`                                            |

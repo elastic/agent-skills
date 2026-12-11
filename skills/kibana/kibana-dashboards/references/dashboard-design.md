@@ -1,8 +1,9 @@
 # Dashboard Design Guidelines
 
 How to compose, structure, and lay out a dashboard so it reads well. These rules apply to every dashboard you create or
-update through `PUT kbn:/api/dashboards/{id}`. Chart-level rules (chart type choice, titles, units, legends, colors)
-live in [Chart Design Guidelines](chart-design.md).
+update through `PUT kbn:/api/dashboards/{id}`. Panel-level rules (chart type choice, titles, units, legends, colors)
+live in each panel type's reference: [Chart Design Guidelines](chart-design.md) for Lens,
+[Custom Content Panels](custom-content.md) for custom content.
 
 ## Composition
 
@@ -39,9 +40,7 @@ field. See [Series statistics](chart-design.md#series-statistics-versus-measures
 - Derive the dashboard title, description, section titles, panel titles, and markdown text from what the queries
   actually measure and the indices they read — not from the existing dashboard name or an assumed domain. Rename
   anything misleading.
-- Panel titles must be self-explanatory and exhaustive so axis titles become unnecessary. Never duplicate information
-  across the panel title, axis titles, and metric labels. Charts that display their information within themselves
-  (metric, gauge, tag cloud, waffle) get no panel title at all.
+- Panel title rules depend on the panel type; follow the panel's reference.
 
 ## Sections
 
@@ -196,6 +195,8 @@ Use these sizes — **do not make metric or gauge panels full-width**:
 | Treemap / waffle / mosaic | 24          | 10         |                                                                        |
 | Markdown                  | 24–48       | 4–9        | Size based on content length and layout needs — not always full-width. |
 | Data table                | 24–48       | 12–16      | Prefer full-width so columns are readable.                             |
+
+Panel types with their own reference, such as [custom content](custom-content.md#height), take their sizes from it.
 
 Metric rows: 8 metrics → each `w: 6, h: 5`; 6 metrics → each `w: 8, h: 5`; 4 metrics → each `w: 12, h: 5`.
 

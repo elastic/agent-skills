@@ -13,9 +13,9 @@ agreed threshold, because someone chose that threshold deliberately.
 
 ## Reading SLO state
 
-List SLOs with `GET kbn:/api/observability/slos` and read the individual definition with
-`GET kbn:/api/observability/slos/{id}`. Match SLOs to the service through the indicator's filter — SLOs are not tagged
-with `service.name` in a uniform way, so read the indicator params rather than assuming a naming convention.
+List SLOs with `GET kbn:/s/{space_id}/api/observability/slos` and read the individual definition with
+`GET kbn:/s/{space_id}/api/observability/slos/{id}`. Match SLOs to the service through the indicator's filter — SLOs are
+not tagged with `service.name` in a uniform way, so read the indicator params rather than assuming a naming convention.
 
 | Field                             | Meaning                                                | How to read it                                                                     |
 | --------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |

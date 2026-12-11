@@ -38,7 +38,7 @@ First, create a synonym set via the Synonyms API. Synonyms are applied at **sear
 set can be updated without reindexing:
 
 ```http
-PUT _synonyms/product-synonyms
+PUT /_synonyms/product-synonyms
 {
   "synonyms_set": [
     { "id": "laptop", "synonyms": "laptop, notebook" },

@@ -83,9 +83,9 @@ EQL in the rule `query`; exceptions use the same field semantics.
 - **updated_date:** Set to the **current date** (YYYY-MM-DD) when you change the rule.
 - **Sample alerts for review:** When the number of excluded FP patterns is **low (≤ 3–5)**, include **one sample alert
   per FP pattern** in the PR/description, not as a separate file. Use **`<details>` / `<summary>`** so the JSON is
-  collapsed by default (e.g. under "## FP sample alerts", wrap the ```json block in `<details><summary>…</summary> …
-  </details>`). Strip PII (host, user, cluster, agent id, policy/artifacts); keep fields that justify the exclusion
-  (process, rule, code signature, command_line/args, parent, rule-specific context).
+  collapsed by default (e.g. under "## FP sample alerts", wrap the JSON code block in
+  `<details><summary>…</summary> … </details>`). Strip PII (host, user, cluster, agent id, policy/artifacts); keep
+  fields that justify the exclusion (process, rule, code signature, command_line/args, parent, rule-specific context).
 
 ---
 

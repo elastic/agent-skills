@@ -13,7 +13,7 @@ compatibility: >
   Targets the Elastic Cloud control plane; not applicable to self-managed clusters.
 metadata:
   author: elastic
-  version: 0.3.0
+  version: 0.3.1
   universal: true
 ---
 
@@ -23,10 +23,33 @@ Stand up access to an Elastic Cloud organization end to end: configure the `elas
 plane, then manage identity and access — invite users, assign predefined or custom roles to Serverless projects, and
 manage Cloud API keys. For creating and operating projects and deployments, use the **cloud-provisioning** skill.
 
+<!-- begin-partial: cloud-preamble -->
+
 ## Environment Configuration
 
-This skill configures the `elastic` CLI itself, so its setup lives here rather than being assumed. If the
-[`elastic` CLI](https://github.com/elastic/cli#configuration) is not installed, tell the user what it is needed for.
+This skill operates the Elastic Cloud control plane through the `elastic` CLI. If the
+[`elastic` CLI](https://github.com/elastic/cli#configuration) is not installed, tell the user what it is needed for. Do
+not guess credentials, bypass the CLI to call the HTTP API directly, or attempt other workarounds.
+
+Control-plane operations authenticate against the Elastic Cloud API (organization scope), not a single stack deployment.
+The `elastic` CLI reads this from its active context, which stores an Elastic Cloud API key in the OS keychain. If a
+control-plane call fails with an authentication error, the context is missing or lacks a Cloud API key — instruct the
+user to add one, and **never** ask the user to paste an API key into the chat:
+
+> "Configure an Elastic Cloud context for the `elastic` CLI, then re-run. Generate an Organization-level key at
+> [Elastic Cloud API keys](https://cloud.elastic.co/account/keys) and register it without echoing the secret in chat."
+
+This skill references control-plane operations in HTTP-shorthand form with the `cloud:` prefix (e.g.,
+`GET cloud:/api/v1/organizations`, `POST cloud:/api/v1/serverless/projects/elasticsearch`). The
+[CLI operations](references/cli-operations.md) reference maps each shorthand to the equivalent `elastic cloud` command —
+always use the CLI rather than calling the HTTP API directly. Discover the organization ID from
+`GET cloud:/api/v1/organizations`; do not ask the user for it.
+
+Read this reference when translating HTTP shorthand into CLI commands.
+
+<!-- end-partial: cloud-preamble -->
+
+This skill configures the `elastic` CLI itself. Guide the user through setup before running Cloud operations.
 
 Cloud control-plane access is authenticated by an **Elastic Cloud API key** (organization scope), stored in a CLI
 **context**. Register it without ever having the user paste the secret into the chat:
@@ -40,11 +63,6 @@ Cloud control-plane access is authenticated by an **Elastic Cloud API key** (org
 - Add the key to a context (the secret is stored in the OS keychain, not echoed):
   `elastic config context add cloud --cloud-url https://api.elastic-cloud.com --cloud-api-key <KEY>`, then make it
   active with `elastic config current-context set cloud`.
-
-Do not guess credentials, bypass the CLI to call the HTTP API directly, or ask the user to reveal the key. This skill
-references control-plane operations in HTTP-shorthand form with the `cloud:` prefix (for example,
-`GET cloud:/api/v1/organizations`); the [Operations](#operations) table maps each to the equivalent `elastic cloud`
-command.
 
 For detailed API schemas (role assignments, Cloud API keys, custom roles), see
 [references/api-reference.md](references/api-reference.md). For Elasticsearch-level role management beyond Cloud roles
@@ -202,23 +220,3 @@ member's ID, email, and roles.
   revoke and recreate to change roles.
 - For creating and operating projects, traffic filters, and deployments, see **cloud-provisioning**; for ES-level role
   management see **elasticsearch-authz**.
-
-## Operations
-
-| HTTP API (shorthand)                                               | `elastic` CLI command                                                                                     |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `GET cloud:/api/v1/organizations`                                  | `elastic cloud orgs list-organizations`                                                                   |
-| `GET cloud:/api/v1/serverless/regions`                             | `elastic cloud serverless regions list-regions`                                                           |
-| `GET cloud:/api/v1/organizations/{org_id}/members`                 | `elastic cloud orgs list-organization-members --organization-id <org_id>`                                 |
-| `POST cloud:/api/v1/organizations/{org_id}/invitations`            | `elastic cloud orgs create-organization-invitations --organization-id <org_id> --input-file <json>`       |
-| `GET cloud:/api/v1/organizations/{org_id}/invitations`             | `elastic cloud orgs list-organization-invitations --organization-id <org_id>`                             |
-| `DELETE cloud:/api/v1/organizations/{org_id}/invitations/{tokens}` | `elastic cloud orgs delete-organization-invitations --organization-id <org_id> --invitation-tokens <csv>` |
-| `DELETE cloud:/api/v1/organizations/{org_id}/members/{user_ids}`   | `elastic cloud orgs delete-organization-memberships --organization-id <org_id> --user-ids <csv>`          |
-| `POST cloud:/api/v1/users/{user_id}/role_assignments`              | `elastic cloud users add-role-assignments --user-id <user_id> --input-file <json>`                        |
-| `DELETE cloud:/api/v1/users/{user_id}/role_assignments`            | `elastic cloud users remove-role-assignments --user-id <user_id> --input-file <json>`                     |
-| `POST cloud:/api/v1/users/auth/keys`                               | `elastic cloud auth create-api-key --input-file <json>`                                                   |
-| `GET cloud:/api/v1/users/auth/keys`                                | `elastic cloud auth get-api-keys`                                                                         |
-| `DELETE cloud:/api/v1/users/auth/keys`                             | `elastic cloud auth delete-api-keys --input-file <json>`                                                  |
-| `PUT /_security/role/{name}`                                       | `elastic es security put-role --name <name> --input-file <json>`                                          |
-| `GET /_security/role`                                              | `elastic es security get-role`                                                                            |
-| `DELETE /_security/role/{name}`                                    | `elastic es security delete-role --name <name>`                                                           |

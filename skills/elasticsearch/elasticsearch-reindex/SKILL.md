@@ -6,7 +6,7 @@ description: >
   during reindex.
 metadata:
   author: elastic
-  version: 0.2.0
+  version: 0.2.2
   universal: true
 compatibility: Elasticsearch 8.x or 9.x, self-managed, Elastic Cloud Hosted, or Elastic
   Cloud Serverless; local reindex works on all deployment types, while remote reindex
@@ -31,9 +31,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -192,19 +193,3 @@ POST /_reindex
 - **Run big jobs asynchronously.** Submit with `wait_for_completion=false` and poll the task instead of blocking.
 - **Verify by count.** Compare the source filter expectation to the exact destination `GET /{dest}/_count` — never
   estimate.
-
-## Operations
-
-| HTTP API (shorthand)                                         | `elastic` CLI command                                                                 |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `GET /`                                                      | `elastic es info`                                                                     |
-| `GET /{index}/_mapping`                                      | `elastic es indices get-mapping --index '<index>'`                                    |
-| `GET /{index}/_count`                                        | `elastic es count --index '<index>'`                                                  |
-| `GET /_cat/count/{index}?h=count`                            | `elastic es cat count --index '<index>' --h count`                                    |
-| `PUT /{index}`                                               | `elastic es indices create --index '<index>' --mappings '<json>' --settings '<json>'` |
-| `PUT /{index}/_settings`                                     | `elastic es indices put-settings --index '<index>' --settings '<json>'`               |
-| `POST /_reindex?wait_for_completion=false`                   | `elastic es reindex --wait-for-completion false --source '<json>' --dest '<json>'`    |
-| `GET /_tasks/{task_id}`                                      | `elastic es tasks get --task-id '<task_id>'`                                          |
-| `GET /_tasks?actions=*reindex&detailed`                      | `elastic es tasks list --actions '*reindex' --detailed`                               |
-| `POST /_tasks/{task_id}/_cancel`                             | `elastic es tasks cancel --task-id '<task_id>'`                                       |
-| `POST /_reindex/{task_id}/_rethrottle?requests_per_second=N` | `elastic es reindex-rethrottle --task-id '<task_id>' --requests-per-second <N>`       |

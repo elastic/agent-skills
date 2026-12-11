@@ -5,11 +5,12 @@ description: >
   tracking incidents, linking alerts to cases, adding investigation notes, or managing
   triage output.
 compatibility: >
-  Requires Node.js 22+, network access to Kibana. Environment variables: KIBANA_URL,
-  plus KIBANA_API_KEY or KIBANA_USERNAME/KIBANA_PASSWORD.
+  Requires the `elastic` CLI configured for the target Kibana. Searching and listing
+  cases also needs Node.js 22+ and the KIBANA_URL plus KIBANA_API_KEY or KIBANA_USERNAME/KIBANA_PASSWORD
+  environment variables.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.2.0
 ---
 
 # Case Management
@@ -20,18 +21,35 @@ and pushed to external incident management systems via connectors.
 
 ## Prerequisites
 
-Install dependencies before first use from the `skills/security` directory:
+Case operations run through the [`elastic` CLI](https://github.com/elastic/cli#configuration). Before the first command,
+run both of these and compare:
 
 ```bash
-cd skills/security && npm install
+elastic status --json
+node <skill-dir>/scripts/case-manager.js target
 ```
 
-Set the required environment variables (or add them to a `.env` file in the workspace root):
+- `services.kibana.ok` is `true`.
+- `services.kibana.url` equals the `url` that `target` prints. That URL comes from `KIBANA_URL`, read from the
+  environment or `.env`, plus `/s/<space_id>` for a non-default `KIBANA_SPACE_ID`. Ignore a trailing `/` or a `:443`
+  port.
+
+If either check fails, stop and ask the user to fix the CLI context or the variables. Otherwise search and writes can
+hit different clusters or spaces. If `target` reports `No Kibana connection configured`, see below.
+
+Searching and listing cases runs `scripts/case-manager.js`, because CLI 0.7.0 drops the query parameters of
+`elastic kb cases find-cases`, so it takes no filters. `scripts/` is relative to this skill's directory. Stay in the
+user's working directory and call the script by its full path (`node <skill-dir>/scripts/case-manager.js ...`) so a
+`.env` there is found. Set the environment variables, or put them in a `.env` file in the user's working directory:
 
 ```bash
 export KIBANA_URL="https://your-cluster.kb.cloud.example.com:443"
 export KIBANA_API_KEY="your-kibana-api-key"
 ```
+
+If the script reports `No Kibana connection configured`, ask the user to set these variables. Do not use
+`elastic kb cases find-cases` instead: it returns only the first 20 cases with no filters, so totals and matches are
+wrong once a cluster has more cases.
 
 ## When to use
 
@@ -57,49 +75,100 @@ export KIBANA_API_KEY="your-kibana-api-key"
 
 ## Quick start
 
-All commands run from the workspace root. All output is JSON. Call the tools directly — do not read the skill file or
-explore the workspace first. For attach-alert/attach-alerts, `--rule-id` and `--rule-name` are required by the Kibana
-API (use `--rule-id unknown --rule-name unknown` if unknown). Use `attach-alerts` for batch with automatic rate-limit
-retry and 2-second spacing between API calls.
+All output is JSON. Call the commands directly — do not read the skill file or explore the workspace first. Every case
+this skill creates uses `owner: securitySolution`.
+
+For `elastic kb cases` commands, array flags such as `--tags` take a JSON array (`'["a","b"]'`). A plain string becomes
+a single tag, so `'a,b'` creates one tag called `a,b`. `case-manager.js find` is different: list several tags as
+separate arguments (`--tags a b`).
+
+Inside JSON values, write a line break as `\n`. A raw line break inside a JSON string fails to parse.
 
 ## Common multi-step workflows
 
-| Task                        | Tools to call (in order)                                                     |
-| --------------------------- | ---------------------------------------------------------------------------- |
-| **Create a case**           | `case_manager` create (title, description, tags, severity)                   |
-| **Find cases for a host**   | `case_manager` find --tags "agent_id:\<id\>" or find --search "\<hostname\>" |
-| **Attach alert to case**    | `case_manager` attach-alert (case-id, alert-id, alert-index, rule-id/name)   |
-| **Add investigation notes** | `case_manager` add-comment (case-id, comment text)                           |
-| **List recent open cases**  | `case_manager` list --status open --per-page \<n\>                           |
-| **Update case**             | `case_manager` update (case-id, status/severity/tags changes)                |
+| Task                        | Command                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| **Create a case**           | `elastic kb cases create-case` (title, description, tags, severity)                     |
+| **Find cases for a host**   | `node <skill-dir>/scripts/case-manager.js find --tags "agent_id:<id>"`                  |
+| **Find cases for an alert** | `elastic kb cases get-cases-by-alert --alert-id <id> --owner securitySolution`          |
+| **Attach alerts to a case** | `elastic kb cases add-case-comment` with a `type: alert` body (rule id and name needed) |
+| **Add investigation notes** | `elastic kb cases add-case-comment` with a `type: user` body                            |
+| **List recent open cases**  | `node <skill-dir>/scripts/case-manager.js list --status open --per-page <n>`            |
+| **Update case**             | `elastic kb cases get-case`, then `elastic kb cases update-case` with its `version`     |
 
 **Finding cases for a host:** Use `find --search "<hostname>"` to search by hostname across title, description, and
 comments. Alternatively use `find --tags "agent_id:<agent_id>"` if the agent ID is known. Always add `--status open` to
 filter to active cases only. Report the exact `total` count and each case title verbatim from the API response.
 
+### Create
+
+`syncAlerts` keeps alert status in step with case status. Set it to `false` if you don't want that. To assign the case,
+add `--assignees '[{"uid":"<user_profile_uid>"}]'`.
+
 ```bash
-# Create (syncAlerts enabled by default; disable with --sync-alerts false)
-node skills/security/case-management/scripts/case-manager.js create --title "Malicious DLL sideloading on host1" --description "Crypto clipper malware detected via DLL sideloading..." --tags "classification:malicious" "confidence:88" "mitre:T1574.002" --severity critical --yes
-
-# Find, list, get
-node skills/security/case-management/scripts/case-manager.js find --tags "agent_id:550888e5-357d-4bc1-a154-486eb7b4e076"
-node skills/security/case-management/scripts/case-manager.js find --search "DLL sideloading" --status open
-node skills/security/case-management/scripts/case-manager.js list --status open --per-page 10
-node skills/security/case-management/scripts/case-manager.js get --case-id <case_id>
-
-# Attach single alert
-node skills/security/case-management/scripts/case-manager.js attach-alert --case-id <case_id> --alert-id <alert_doc_id> --alert-index .ds-.alerts-security.alerts-default-2025.12.01-000013 --rule-id <rule_uuid> --rule-name "Malware Detection Alert"
-
-# Attach multiple alerts (batch)
-node skills/security/case-management/scripts/case-manager.js attach-alerts --case-id <case_id> --alert-ids <id1> <id2> <id3> --alert-index .ds-.alerts-security.alerts-default-2026.02.16-000016 --rule-id <rule_uuid> --rule-name "Malware Detection Alert"
-
-# Add comment, update (--tags merges with existing tags, does not replace)
-node skills/security/case-management/scripts/case-manager.js add-comment --case-id <case_id> --comment "Process tree analysis shows..."
-node skills/security/case-management/scripts/case-manager.js update --case-id <case_id> --status closed --severity low --yes
+elastic kb cases create-case --owner securitySolution \
+  --title "Malicious DLL sideloading on host1" \
+  --description "Crypto clipper malware detected via DLL sideloading..." \
+  --tags '["classification:malicious","confidence:88","mitre:T1574.002"]' \
+  --severity critical \
+  --connector '{"id":"none","name":"none","type":".none","fields":null}' \
+  --settings '{"syncAlerts":true}'
 ```
 
-Write operations (`create`, `update`) prompt for confirmation by default. Pass `--yes` to skip the prompt (required when
-called by an agent).
+### Find, list, get
+
+```bash
+node <skill-dir>/scripts/case-manager.js find --tags "agent_id:550888e5-357d-4bc1-a154-486eb7b4e076"
+node <skill-dir>/scripts/case-manager.js find --search "DLL sideloading" --status open
+node <skill-dir>/scripts/case-manager.js list --status open --per-page 10
+elastic kb cases get-case --case-id <case_id>
+elastic kb cases get-cases-by-alert --alert-id <alert_doc_id> --owner securitySolution
+```
+
+`find` and `list` always filter to `owner: securitySolution`. `find` also takes `--severity` and `--page`.
+
+### Attach alerts
+
+The Kibana API requires the alert's rule `id` and `name`. Use `"unknown"` for both if you don't have them.
+
+```bash
+# One alert
+elastic kb cases add-case-comment --case-id <case_id> --body '{"type":"alert","owner":"securitySolution",
+  "alertId":"<alert_doc_id>","index":".ds-.alerts-security.alerts-default-2025.12.01-000013",
+  "rule":{"id":"<rule_uuid>","name":"Malware Detection Alert"}}'
+
+# Several alerts from the same rule in one call: alertId and index are arrays of the same length
+elastic kb cases add-case-comment --case-id <case_id> --body '{"type":"alert","owner":"securitySolution",
+  "alertId":["<id1>","<id2>"],"index":["<index1>","<index2>"],
+  "rule":{"id":"<rule_uuid>","name":"Malware Detection Alert"}}'
+```
+
+Make one call per rule. If a call returns HTTP 429, wait about 10 seconds and retry it.
+
+### Add a comment
+
+```bash
+elastic kb cases add-case-comment --case-id <case_id> \
+  --body '{"type":"user","owner":"securitySolution","comment":"Process tree analysis shows..."}'
+```
+
+### Update
+
+Get the case first: the update needs its current `version`, and `tags` replaces the whole list. To add tags, send the
+existing tags plus the new ones. To change assignees, include `"assignees":[{"uid":"<user_profile_uid>"}]` in the case
+object.
+
+```bash
+elastic kb cases get-case --case-id <case_id>
+elastic kb cases update-case \
+  --cases '[{"id":"<case_id>","version":"<version>","status":"closed","severity":"low"}]'
+```
+
+An update can return HTTP 500 or 409 when cases that share alerts change at the same time, because syncing the alert
+status conflicts. The case update may still have applied. Run `get-case` again, and retry with the new `version` only if
+the change is missing.
+
+Confirm with the user before creating or updating a case, adding a comment, or attaching alerts.
 
 ## Reporting list and find results
 
@@ -138,13 +207,19 @@ Use structured tags for machine-searchable metadata:
 
 ### syncAlerts is security-only
 
-The `syncAlerts` setting (enabled by default) synchronizes case status with attached alert statuses. This feature is
-only available for Security Solution cases. Pass `--sync-alerts false` when creating a case if alert sync is not needed.
+The `syncAlerts` setting synchronizes case status with attached alert statuses. This feature is only available for
+Security Solution cases. Set `"syncAlerts":false` in `--settings` when creating a case if alert sync is not needed.
 
 ### Rate limiting
 
-The Kibana API enforces rate limits. When attaching multiple alerts, the `attach-alerts` batch command automatically
-handles 429 responses with retry. If using `attach-alert` one at a time, space calls ~10 seconds apart.
+The Kibana API enforces rate limits. Attach alerts from the same rule in one call, and if a call returns HTTP 429, wait
+about 10 seconds before retrying.
+
+### Kibana spaces
+
+The `elastic` CLI works in the space of its context's Kibana URL. For a non-default space, that URL ends in
+`/s/<space_id>` (see [elastic/cli#837](https://github.com/elastic/cli/issues/837) for a planned `--space-id` flag).
+`scripts/case-manager.js` honours `KIBANA_SPACE_ID` and `--space <id>`. Keep both on the same space.
 
 ### `find --search` on Serverless
 
@@ -154,6 +229,16 @@ instead, or `list` to browse recent cases.
 ### `find --tags` requires exact match
 
 Tag searches are exact-match only. `find --tags "agent_id:abc123"` works, but partial matches do not.
+
+### Status values are distinct
+
+`open`, `in-progress` and `closed` are separate statuses. When the user asks for open cases, do not count `in-progress`
+cases as open.
+
+### Deleting cases
+
+This skill does not delete cases. CLI 0.7.0 drops the `ids` query parameter of `elastic kb cases delete-case`, so it
+cannot target a specific case. Do not run it. Ask the user to delete cases in Kibana.
 
 ## Kibana Cases API reference
 
@@ -178,13 +263,16 @@ For detailed API endpoints, request/response formats, and examples, see
 
 ## Production use
 
-- Write operations (`create`, `update`) prompt for confirmation. Pass `--yes` or `-y` to skip when called by an agent.
-- Verify `KIBANA_URL` and `KIBANA_API_KEY` point to the intended cluster before running any command.
+- Confirm with the user before creating or updating a case, adding a comment, or attaching alerts.
+- Run the `elastic status --json` check from [Prerequisites](#prerequisites) before the first command.
 - Cases are scoped to `securitySolution` — this skill does not affect Observability or other Kibana case owners.
 
 ## Environment variables
 
-| Variable         | Required | Description                                                      |
-| ---------------- | -------- | ---------------------------------------------------------------- |
-| `KIBANA_URL`     | Yes      | Kibana base URL (e.g., `https://my-kibana.kb.cloud.example.com`) |
-| `KIBANA_API_KEY` | Yes      | Kibana API key for authentication                                |
+These are only needed for `scripts/case-manager.js` (find and list).
+
+| Variable          | Required | Description                                                      |
+| ----------------- | -------- | ---------------------------------------------------------------- |
+| `KIBANA_URL`      | Yes      | Kibana base URL (e.g., `https://my-kibana.kb.cloud.example.com`) |
+| `KIBANA_API_KEY`  | Yes      | Kibana API key for authentication                                |
+| `KIBANA_SPACE_ID` | No       | Kibana space to search (default: `default`)                      |

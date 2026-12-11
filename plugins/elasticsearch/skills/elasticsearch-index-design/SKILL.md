@@ -8,7 +8,7 @@ description: >
   which type to use for search, filter, sort, or aggregation on a field.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.1.1
   universal: true
 compatibility: Elasticsearch 8.x or 9.x, self-managed, Elastic Cloud Hosted, or Elastic
   Cloud Serverless; explicit shard and replica settings apply to self-managed and
@@ -30,9 +30,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -209,14 +210,3 @@ When the user supplies a mapping JSON and usage notes, walk this checklist in or
 - [Field Type Decisions](references/field-type-decisions.md) — access-pattern-to-type table and common mistakes
 - [Multi-Field Patterns](references/multi-field-patterns.md) — text+keyword, `ignore_above`, anti-patterns
 - [Mapping Explosion and Storage Bloat](references/mapping-explosion.md) — `flattened`, `doc_values`, dynamic objects
-
-## Operations
-
-| HTTP API (shorthand)                       | `elastic` CLI command                                                                 |
-| ------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `GET /`                                    | `elastic es info`                                                                     |
-| `GET /{index}/_mapping`                    | `elastic es indices get-mapping --index '<index>'`                                    |
-| `PUT /{index}`                             | `elastic es indices create --index '<index>' --mappings '<json>' --settings '<json>'` |
-| `POST /_reindex`                           | `elastic es reindex --source '<json>' --dest '<json>'`                                |
-| `POST /_reindex?wait_for_completion=false` | `elastic es reindex --wait-for-completion false --source '<json>' --dest '<json>'`    |
-| `GET /{index}/_count`                      | `elastic es count --index '<index>'`                                                  |

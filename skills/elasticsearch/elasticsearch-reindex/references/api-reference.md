@@ -75,7 +75,7 @@ POST /_reindex?wait_for_completion=false&slices=auto
 
 ## Response Body
 
-Returned when the reindex completes synchronously or when fetching a completed task via `GET _tasks/<task_id>`.
+Returned when the reindex completes synchronously or when fetching a completed task via `GET /_tasks/<task_id>`.
 
 | Field                 | Type    | Description                                                                   |
 | --------------------- | ------- | ----------------------------------------------------------------------------- |
@@ -95,13 +95,13 @@ Returned when the reindex completes synchronously or when fetching a completed t
 
 ## Related APIs
 
-| API                | Endpoint                                                    | Purpose                                                                                               |
-| ------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Task status        | `GET _tasks/<task_id>`                                      | Monitor a running or completed reindex task. Works on all deployment types including Serverless.      |
-| List reindex tasks | `GET _tasks?actions=*reindex&detailed`                      | List all active reindex operations. Not available in Serverless — query by task ID instead.           |
-| Cancel task        | `POST _tasks/<task_id>/_cancel`                             | Cancel a running reindex. Not available in Serverless — delete the destination index to stop.         |
-| Rethrottle         | `POST _reindex/<task_id>/_rethrottle?requests_per_second=N` | Adjust throttling on a running reindex without canceling.                                             |
-| Count              | `GET _cat/count/<index>?h=count`                            | Verify document count after reindex. Not available in Serverless — use `GET /<index>/_count` instead. |
+| API                | Endpoint                                                     | Purpose                                                                                               |
+| ------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Task status        | `GET /_tasks/<task_id>`                                      | Monitor a running or completed reindex task. Works on all deployment types including Serverless.      |
+| List reindex tasks | `GET /_tasks?actions=*reindex&detailed`                      | List all active reindex operations. Not available in Serverless — query by task ID instead.           |
+| Cancel task        | `POST /_tasks/<task_id>/_cancel`                             | Cancel a running reindex. Not available in Serverless — delete the destination index to stop.         |
+| Rethrottle         | `POST /_reindex/<task_id>/_rethrottle?requests_per_second=N` | Adjust throttling on a running reindex without canceling.                                             |
+| Count              | `GET /_cat/count/<index>?h=count`                            | Verify document count after reindex. Not available in Serverless — use `GET /<index>/_count` instead. |
 
 ## `reindex.remote.whitelist` Setting
 
