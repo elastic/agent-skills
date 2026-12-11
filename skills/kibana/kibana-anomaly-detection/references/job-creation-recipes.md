@@ -22,7 +22,7 @@ To stop: `POST /_ml/datafeeds/datafeed-<job_id>/_stop` → `POST /_ml/anomaly_de
 For **batch analysis on historical data**, pass `start` and `end` to the datafeed start call:
 
 ```json
-POST _ml/datafeeds/datafeed-revenue_over_users_api/_start
+POST /_ml/datafeeds/datafeed-revenue_over_users_api/_start
 { "start": "2024-01-01T00:00:00Z", "end": "2024-03-01T00:00:00Z" }
 ```
 

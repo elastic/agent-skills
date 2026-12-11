@@ -10,7 +10,7 @@ compatibility: >
   or ELASTICSEARCH_CLOUD_ID plus ELASTICSEARCH_API_KEY or ELASTICSEARCH_USERNAME/ELASTICSEARCH_PASSWORD.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.1.2
 ---
 
 # Generate Security Sample Data
@@ -20,10 +20,13 @@ Security dashboards, the Alerts tab, and Attack Discovery.
 
 ## Quick start
 
+Paths in this skill (`scripts/`, `references/`) are relative to the skill's directory. Run the `node scripts/...`
+commands from there.
+
 For a zero-friction experience that generates everything and opens Kibana:
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/demo-walkthrough.js
+node scripts/demo-walkthrough.js
 ```
 
 ## Workflow
@@ -44,32 +47,35 @@ export ELASTICSEARCH_PASSWORD="your-password"
 export KIBANA_URL="https://your-project.kb.region.aws.elastic.cloud"
 ```
 
+The scripts read these from the environment, so set them where every command the agent runs can see them, such as in the
+shell that starts the agent.
+
 ### Step 2: Generate sample data
 
 #### Generate everything at once
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/sample-data.js \
+node scripts/sample-data.js \
   system endpoint okta aws windows --scenarios --alerts
 ```
 
 #### Generate only events
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/sample-data.js \
+node scripts/sample-data.js \
   system endpoint --count 100
 ```
 
 #### Generate only attack scenarios
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/sample-data.js --scenarios
+node scripts/sample-data.js --scenarios
 ```
 
 #### Generate only synthetic alerts
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/sample-data.js --alerts
+node scripts/sample-data.js --alerts
 ```
 
 ### Step 3: Explore in Kibana
@@ -85,7 +91,7 @@ After generating data, direct the user to these pages:
 ### Step 4: Clean up when done
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/sample-data.js --cleanup
+node scripts/sample-data.js --cleanup
 ```
 
 ## What gets generated
@@ -103,7 +109,7 @@ All events use RFC 5737 / RFC 2606 safe addresses. For full tables of packages, 
 Stream events to simulate a live environment:
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/sample-data.js \
+node scripts/sample-data.js \
   --continuous --interval 15
 ```
 
@@ -143,7 +149,7 @@ Zero-friction runner that generates everything and opens Kibana.
 > "Set up a demo environment so I can show Attack Discovery to my VP."
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/demo-walkthrough.js
+node scripts/demo-walkthrough.js
 ```
 
 ### Targeted scenario testing
@@ -151,7 +157,7 @@ node skills/security/generate-security-sample-data/scripts/demo-walkthrough.js
 > "Generate only the ransomware attack chain to test our detection rules."
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/sample-data.js \
+node scripts/sample-data.js \
   --scenario ransomwareChain --alerts
 ```
 
@@ -160,7 +166,7 @@ node skills/security/generate-security-sample-data/scripts/sample-data.js \
 > "Keep generating events so the dashboards stay active during the demo."
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/demo-walkthrough.js --continuous
+node scripts/demo-walkthrough.js --continuous
 ```
 
 ### Cleaning up after a demo
@@ -168,7 +174,7 @@ node skills/security/generate-security-sample-data/scripts/demo-walkthrough.js -
 > "Remove all sample data from my project."
 
 ```bash
-node skills/security/generate-security-sample-data/scripts/sample-data.js --cleanup
+node scripts/sample-data.js --cleanup
 ```
 
 ## Guidelines

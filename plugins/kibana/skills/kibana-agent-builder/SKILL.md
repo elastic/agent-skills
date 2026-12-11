@@ -6,7 +6,7 @@ description: >
   the user wants to understand what agents or tools already exist.
 metadata:
   author: elastic
-  version: 0.3.0
+  version: 0.3.1
   universal: true
 ---
 
@@ -24,9 +24,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -206,20 +207,3 @@ User: "Create a sales-helper agent using the esql-sales-data tool."
   MCP/A2A integration, permissions
 - [use-cases.md](references/use-cases.md) — Playbooks for customer feedback, marketing campaign, and contract analysis
   agents with example tool and agent payloads
-
-## Operations
-
-| HTTP API (shorthand)                             | `elastic` CLI command                                                                                                              |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `GET kbn:/api/agent_builder/tools`               | `elastic kb agent-builder get-agent-builder-tools`                                                                                 |
-| `POST kbn:/api/agent_builder/tools`              | `elastic kb agent-builder post-agent-builder-tools --id '<id>' --type '<type>' --description '<desc>' --configuration '<json>'`    |
-| `GET kbn:/api/agent_builder/tools/{toolId}`      | `elastic kb agent-builder get-agent-builder-tools-toolid --tool-id '<toolId>'`                                                     |
-| `PUT kbn:/api/agent_builder/tools/{toolId}`      | `elastic kb agent-builder put-agent-builder-tools-toolid --tool-id '<toolId>' [--description '<desc>'] [--configuration '<json>']` |
-| `DELETE kbn:/api/agent_builder/tools/{toolId}`   | `elastic kb agent-builder delete-agent-builder-tools-toolid --tool-id '<toolId>' [--force]`                                        |
-| `POST kbn:/api/agent_builder/tools/_execute`     | `elastic kb agent-builder post-agent-builder-tools-execute --tool-id '<toolId>' --tool-params '<json>'`                            |
-| `GET kbn:/api/agent_builder/agents`              | `elastic kb agent-builder get-agent-builder-agents`                                                                                |
-| `POST kbn:/api/agent_builder/agents`             | `elastic kb agent-builder post-agent-builder-agents --id '<id>' --name '<name>' --description '<desc>' --configuration '<json>'`   |
-| `GET kbn:/api/agent_builder/agents/{agentId}`    | `elastic kb agent-builder get-agent-builder-agents-id --id '<agentId>'`                                                            |
-| `PUT kbn:/api/agent_builder/agents/{agentId}`    | `elastic kb agent-builder put-agent-builder-agents-id --id '<agentId>' [--description '<desc>'] [--configuration '<json>']`        |
-| `DELETE kbn:/api/agent_builder/agents/{agentId}` | `elastic kb agent-builder delete-agent-builder-agents-id --id '<agentId>'`                                                         |
-| `POST kbn:/api/agent_builder/converse/async`     | `elastic kb agent-builder post-agent-builder-converse-async --agent-id '<agentId>' --input '<message>'`                            |

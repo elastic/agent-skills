@@ -49,9 +49,6 @@ Write the YAML to `workflow.yaml`, then build a JSON input file for `POST kbn:/a
 
 Save as `/tmp/workflow-test.json`. The response includes `workflowExecutionId`.
 
-Use the [Operations](../SKILL.md#operations) table to map each HTTP shorthand below to the corresponding `elastic` CLI
-command.
-
 ## 2. Wait For The Execution
 
 Poll `GET kbn:/api/workflows/executions/{executionId}` until `status` is one of `completed`, `failed`, `cancelled`, or

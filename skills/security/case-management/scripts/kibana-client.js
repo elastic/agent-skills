@@ -1,3 +1,22 @@
+/*
+ * Copyright Elastic Technologies Inc. and/or licensed to Elastic Technologies Inc. under one
+ * or more contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright
+ * ownership. Elastic Technologies Inc. licenses this file to you under
+ * the Apache License, Version 2.0 (the "License"); you may
+ * not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
 /**
  * Lightweight HTTP client for the Kibana REST API.
  * Uses native fetch() with auth, retry on 429, and space support.
@@ -17,16 +36,11 @@ export function getKibanaConfig() {
   const spaceId = process.env.KIBANA_SPACE_ID;
   const insecure = process.env.KIBANA_INSECURE === "true";
 
-  if (!url) {
-    console.error("Error: No Kibana connection configured.");
-    console.error("Set KIBANA_URL environment variable.");
-    process.exit(1);
-  }
-
-  if (!apiKey && !username && !password && process.env.KIBANA_NO_AUTH !== "true") {
-    console.error("Error: No Kibana authentication configured.");
-    console.error("Set KIBANA_API_KEY or KIBANA_USERNAME + KIBANA_PASSWORD.");
-    console.error("Or set KIBANA_NO_AUTH=true for clusters with security disabled.");
+  if (!url || (!apiKey && !username && !password && process.env.KIBANA_NO_AUTH !== "true")) {
+    console.error("Error: No Kibana connection configured for case search.");
+    console.error(
+      "Ask the user to set KIBANA_URL and KIBANA_API_KEY, in the environment or in a .env file in the current directory.",
+    );
     process.exit(1);
   }
 
@@ -56,7 +70,7 @@ function getHeaders(config) {
   return headers;
 }
 
-function getBasePath(config, space) {
+export function getBasePath(config, space) {
   let basePath = config.url.replace(/\/$/, "");
   const effectiveSpace = space || config.spaceId;
   if (effectiveSpace && effectiveSpace !== "default") {

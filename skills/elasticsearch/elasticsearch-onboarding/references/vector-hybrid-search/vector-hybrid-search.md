@@ -117,10 +117,10 @@ PUT /my-index
 }
 ```
 
-Create the inference endpoint first:
+Create the inference endpoint first. Set `<task_type>` to `text_embedding`:
 
 ```json
-PUT _inference/text_embedding/my-inference-endpoint
+PUT /_inference/<task_type>/my-inference-endpoint
 {
   "service": "elastic",
   "service_settings": {
@@ -173,7 +173,7 @@ Set `dims` to match your model output (e.g. OpenAI `text-embedding-3-small` = 15
 #### D1: Ingest Pipeline
 
 ```json
-PUT _ingest/pipeline/embedding-pipeline
+PUT /_ingest/pipeline/embedding-pipeline
 {
   "processors": [
     {
@@ -260,7 +260,7 @@ ingest to allow time for ML model loading. Use `refresh="wait_for"` when indexin
 #### F3: Semantic Search (C1 path)
 
 ```json
-POST my-index/_search
+POST /my-index/_search
 {
   "retriever": {
     "standard": {
@@ -278,7 +278,7 @@ POST my-index/_search
 #### F1: Pure kNN (C2 path)
 
 ```json
-POST my-index/_search
+POST /my-index/_search
 {
   "retriever": {
     "knn": {
@@ -296,7 +296,7 @@ Tune `num_candidates` (higher = better recall, slower). For exact kNN on small d
 #### F2: Hybrid Search with RRF
 
 ```json
-POST my-index/_search
+POST /my-index/_search
 {
   "retriever": {
     "rrf": {
@@ -346,7 +346,7 @@ For filtered hybrid search, add `filter` clauses to both the `standard` (via `bo
 #### G2: Semantic Reranker
 
 ```json
-POST my-index/_search
+POST /my-index/_search
 {
   "retriever": {
     "text_similarity_reranker": {
@@ -374,7 +374,7 @@ POST my-index/_search
 #### G4: Query Rules
 
 ```json
-PUT _query_rules/my-ruleset
+PUT /_query_rules/my-ruleset
 {
   "rules": [
     {
@@ -492,7 +492,7 @@ default.
 - Use ILM for rollover on time-series data:
 
 ```json
-PUT _ilm/policy/vector-rollover
+PUT /_ilm/policy/vector-rollover
 {
   "policy": {
     "phases": {
@@ -525,7 +525,7 @@ Resolved from Decision A: Cloud → AutoOps (auto-enabled, recommendations and a
 **Ranking Evaluation API:**
 
 ```json
-POST my-index/_rank_eval
+POST /my-index/_rank_eval
 {
   "requests": [
     {

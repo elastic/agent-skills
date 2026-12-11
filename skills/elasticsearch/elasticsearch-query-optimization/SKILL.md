@@ -8,7 +8,7 @@ description: >
   wildcards, and re-profile to confirm improvement.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.1.1
   universal: true
 compatibility: Elasticsearch 8.x or 9.x, self-managed, Elastic Cloud Hosted, or Elastic
   Cloud Serverless; relies on the search profiling API available on all deployment
@@ -29,9 +29,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -188,15 +189,3 @@ directly.
 
 **Fix:** `match` on analyzed `message`; move service to `filter` as `term` on keyword. Re-profile — expect
 `WildcardQuery` to disappear or shrink to negligible time.
-
-## Operations
-
-| HTTP API (shorthand)                         | `elastic` CLI command                                                                 |
-| -------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `GET /`                                      | `elastic es info`                                                                     |
-| `GET /_cat/indices`                          | `elastic es cat indices --index '<pattern>'`                                          |
-| `GET /{index}/_mapping`                      | `elastic es indices get-mapping --index '<index>'`                                    |
-| `POST /{index}/_search`                      | `elastic es search --index '<index>' --input-file '<search-body.json>'`               |
-| `POST /{index}/_validate/query?explain=true` | `elastic es indices validate-query --index '<index>' --explain true --query '<json>'` |
-
-Include `"profile": true` in the search JSON body (or pass `--profile true`) when profiling in steps 2 and 5.

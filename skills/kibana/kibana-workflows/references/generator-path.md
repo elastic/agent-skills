@@ -9,7 +9,7 @@
 
 ## Generator path
 
-Direct `POST /api/agent_builder/tools/_execute` on `platform.core.generate_workflow` returns only an `attachment_id`
+Direct `POST kbn:/api/agent_builder/tools/_execute` on `platform.core.generate_workflow` returns only an `attachment_id`
 that lives on a conversation which doesn't exist outside of Agent Builder — the raw YAML can't be retrieved. The
 practical way to reach the generator from a 3rd-party agent is to **proxy the request through an Agent Builder converse
 turn**, then fetch the emitted workflow attachment from that conversation. One converse turn inside Kibana runs the AB

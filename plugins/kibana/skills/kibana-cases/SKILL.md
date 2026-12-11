@@ -8,7 +8,7 @@ description: >
   triage output.
 metadata:
   author: elastic
-  version: 0.2.0
+  version: 0.2.1
   universal: true
 compatibility: Kibana 8.x or 9.x with matching Elasticsearch — self-managed, Elastic
   Cloud Hosted, or Elastic Cloud Serverless. Cases are partitioned by solution owner
@@ -31,9 +31,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -206,8 +207,7 @@ User: "Find the case about the failing payment service."
 - The solution `owner` is fixed once established — never query or write across multiple owners in one request.
 - `_find` with `search` may return 500 errors on Serverless; prefer `tags` filtering or a plain list there.
 - `tags` filtering is exact-match only — partial matches do not work.
-- Attach alerts one at a time via the public comments endpoint; the bulk attachment endpoint is internal (see
-  [Operations](#operations)).
+- Attach alerts one at a time via the public comments endpoint; the bulk attachment endpoint is internal.
 - For non-default Kibana Spaces, prefix paths with `kbn:/s/<space_id>/api/cases/...`.
 
 ## Common pitfalls
@@ -223,33 +223,3 @@ User: "Find the case about the failing payment service."
 
 - [references/kibana-cases-api.md](references/kibana-cases-api.md) — Endpoints, request/response shapes, query params
 - [Kibana Cases API](https://www.elastic.co/docs/api/doc/kibana/group/endpoint-cases)
-
-## Operations
-
-| HTTP API (shorthand)                                 | `elastic` CLI command                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `POST kbn:/api/cases`                                | `elastic kb cases create-case --input-file '<case.json>'`                             |
-| `GET kbn:/api/cases/_find`                           | `elastic kb cases find-cases` ¹                                                       |
-| `GET kbn:/api/cases/{caseId}`                        | `elastic kb cases get-case --case-id '<id>'`                                          |
-| `PATCH kbn:/api/cases`                               | `elastic kb cases update-case --input-file '<cases.json>'`                            |
-| `DELETE kbn:/api/cases`                              | `elastic kb cases delete-case --yes` ²                                                |
-| `POST kbn:/api/cases/{caseId}/comments`              | `elastic kb cases add-case-comment --case-id '<id>' --input-file '<attachment.json>'` |
-| `GET kbn:/api/cases/{caseId}/comments/_find`         | `elastic kb cases find-case-comments --case-id '<id>'`                                |
-| `GET kbn:/api/cases/{caseId}/alerts`                 | `elastic kb cases get-case-alerts --case-id '<id>'`                                   |
-| `GET kbn:/api/cases/alerts/{alertId}`                | `elastic kb cases get-cases-by-alert --alert-id '<id>' [--owner '<owner>']`           |
-| `GET kbn:/api/cases/configure`                       | `elastic kb cases get-case-configuration`                                             |
-| `POST kbn:/api/cases/{caseId}/observables`           | _(no CLI binding — use HTTP shorthand)_                                               |
-| `PATCH kbn:/api/cases/{caseId}/observables/{obsId}`  | _(no CLI binding — use HTTP shorthand)_                                               |
-| `DELETE kbn:/api/cases/{caseId}/observables/{obsId}` | _(no CLI binding — use HTTP shorthand)_                                               |
-
-¹ `find-cases` exposes no filter flags in the current CLI release; for `owner`, `status`, `tags`, `search`, and
-pagination, run `GET kbn:/api/cases/_find` with query params via the HTTP transport directly.
-
-² `delete-case` exposes no `--ids` flag in the current CLI release; to target specific cases, run
-`DELETE kbn:/api/cases?ids=<json-array>` via the HTTP transport directly.
-
-**Internal-only endpoints (no public binding).** Bulk get (`POST /internal/cases/_bulk_get`), find-similar
-(`POST /internal/cases/{caseId}/_similar`), and bulk attachment
-(`POST /internal/cases/{caseId}/attachments/_bulk_create`) are internal — use the public per-item operations above
-instead. Assignee changes and `create_from_template` have no dedicated endpoints: set `assignees` through
-`PATCH /api/cases`, and apply templates by merging `GET /api/cases/configure` output into the create payload.

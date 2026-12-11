@@ -152,7 +152,7 @@ kbn-xsrf: true
 Authorization: ApiKey <base64_api_key>
 ```
 
-These are handled automatically by `kibana-client.js` in the shared directory.
+The `elastic` CLI and `scripts/kibana-client.js` (used by `scripts/case-manager.js`) add these for you.
 
 ## Spaces
 

@@ -9,7 +9,7 @@ description: >
   including the technical preview Security for AI package.
 metadata:
   author: elastic
-  version: 0.2.0
+  version: 0.2.2
   universal: true
 compatibility: Requires Kibana 9.4+ with Fleet, ML, and Security (Security for AI
   requires Kibana 9.6+); a Platinum, Enterprise, or trial license (or Serverless);
@@ -32,9 +32,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -157,22 +158,8 @@ Package source patterns, shared template fields, and ingest-pipeline wiring live
 
 ## Examples
 
-### Install PAD
-
-User: "Install PAD"
-
-1. Gather state for `pad`. Package not installed, zero source hits, `logs-endpoint.events.process@custom` already has
-   ProblemChild fields, no `@custom` pipeline, two stopped transforms, 15 jobs fit in available memory, tagged rules
-   available.
-2. Present the plan: warn about empty source data; merge `process.command_line_entropy`; create the PAD pipeline
-   processor; start both transforms; create the PAD data view. Wait for confirm.
-3. After confirm: `POST kbn:/api/fleet/epm/packages/pad`, merge-and-`PUT` the shared template, `PUT` the pipeline,
-   restamp via existing description (reset only if transforms are new or stopped), `POST /_aliases` for each `.all`
-   alias.
-4. `GET /_transform/*pad*/_stats`. If checkpoint 1 is done (even with 0 docs), continue; otherwise wait for the user.
-5. `POST kbn:/internal/ml/modules/setup/pad-ml` with a no-space `indexPatternName`, then install and enable rules tagged
-   `Use Case: Privileged Access Detection`.
-6. Report each section as created, updated, or skipped.
+See [worked install examples for PAD and Security for AI](references/install-examples.md) for full walkthroughs with
+shared templates, ingest pipelines, and per-dataset rollover.
 
 ### Install beaconing (no template or pipeline)
 
@@ -182,32 +169,6 @@ User: "Set up beaconing"
 2. Present a shorter plan (package, one transform, data view, jobs, rules). Wait for confirm.
 3. Install the package, start the transform, create `ml_beaconing*` if missing, confirm checkpoint, set up
    `beaconing-ml`, enable rules tagged `Use Case: Network Beaconing Identification`.
-
-### Install Security for AI (technical preview)
-
-User: "Install Security for AI"
-
-1. `GET kbn:/api/status` reports 9.6.1, so continue. License is platinum. Package `security_ai` is not installed. Call
-   out that it is a technical preview.
-2. Bedrock has hits. The three OpenAI patterns have zero hits. `GET /_data_stream/logs-aws_bedrock.invocation-*` returns
-   `logs-aws_bedrock.invocation-prod` and no `-default` stream. The OpenAI patterns match no data streams.
-   `logs-aws_bedrock.invocation@custom` already has unrelated fields and processors. There is no transform pattern.
-   `.google-gemini-3.8-flash-completion` is absent. Three jobs fit in memory.
-3. Present the plan: warn about empty OpenAI sources; deep-merge `security_ai` and append
-   `{version}-security_ai_ingest_pipeline` on each dataset only because those pipelines have unrelated processors and no
-   `security_ai_ingest_pipeline` call yet; roll over `logs-aws_bedrock.invocation-prod` because that is the stream
-   `GET /_data_stream/logs-aws_bedrock.invocation-*` returned; skip rollover for the OpenAI datasets because they have
-   no data streams; create `logs-aws_bedrock.invocation-*` if missing; set up `security_ai-ml` with that index pattern;
-   install rules tagged `Use Case: Security for AI`. Wait for confirm.
-4. After confirm: `POST kbn:/api/fleet/epm/packages/security_ai`. Check the four trained model ids and report any that
-   are missing without rolling back. Merge-and-`PUT` each template and `PUT` each pipeline with that one new processor,
-   including datasets with no data stream. `POST /logs-aws_bedrock.invocation-prod/_rollover`. Do not call rollover on a
-   `-default` name that was not returned.
-5. Skip transforms and the checkpoint wait. `POST kbn:/internal/ml/modules/setup/security_ai-ml` with `indexPatternName`
-   `logs-aws_bedrock.invocation-*`.
-6. Install the tagged rules. Enable the six that do not need COMPLETION. The default completion endpoint is absent, so
-   ask which returned endpoint to use and do not patch yet.
-7. Report each section as created, updated, or skipped, including missing models.
 
 ### Status only
 
@@ -232,48 +193,3 @@ User: "Is beaconing installed?"
 - On serverless, `GET /_ml/info` may return 410. Continue with opened-job stats from
   `GET /_ml/anomaly_detectors/_all/_stats`; do not abort the install.
 - Anomaly jobs for `security_ai` use only `logs-aws_bedrock.invocation-*`. Skip transforms for that package.
-
-## Operations
-
-| HTTP API (shorthand)                                                       | `elastic` CLI command                                                                                           |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `GET kbn:/api/status`                                                      | `elastic kb system get-status`                                                                                  |
-| `GET kbn:/api/fleet/epm/packages/{package}`                                | `elastic kb elastic-package-manager-epm get-fleet-epm-packages-pkgname --pkg-name '{package}'`                  |
-| `GET kbn:/api/fleet/epm/packages/{package}/{version}/docs/README.md`       | CLI gap — package-file fetch 404s on registry paths; keep this shorthand as the contract                        |
-| `POST kbn:/api/fleet/epm/packages/{package}`                               | `elastic kb elastic-package-manager-epm post-fleet-epm-packages-pkgname --pkg-name '{package}'`                 |
-| `POST /{source_patterns}/_search`                                          | `elastic es count --index '{source_patterns}' --allow-no-indices true --ignore-unavailable true`                |
-| `GET /_component_template/{name}`                                          | `elastic es cluster get-component-template --name '{name}'`                                                     |
-| `PUT /_component_template/{name}`                                          | `elastic es cluster put-component-template --name '{name}' --template '{json}'`                                 |
-| `GET /_ingest/pipeline/{name}`                                             | `elastic es ingest get-pipeline --id '{name}'`                                                                  |
-| `PUT /_ingest/pipeline/{name}`                                             | `elastic es ingest put-pipeline --id '{name}' --input-file '{path}'`                                            |
-| `GET /_data_stream/{name}`                                                 | `elastic es indices get-data-stream --name '{name}'`                                                            |
-| `POST /{data_stream}/_rollover`                                            | `elastic es indices rollover --alias '{data_stream}'`                                                           |
-| `GET /_transform/{pattern}`                                                | `elastic es transform get-transform --transform-id '{pattern}'`                                                 |
-| `GET /_transform/{pattern}/_stats`                                         | `elastic es transform get-transform-stats --transform-id '{pattern}'`                                           |
-| `POST /_transform/{id}/_stop`                                              | `elastic es transform stop-transform --transform-id '{id}' --force true --wait-for-completion true`             |
-| `POST /_transform/{id}/_reset`                                             | `elastic es transform reset-transform --transform-id '{id}' --force true`                                       |
-| `POST /_transform/{id}/_update`                                            | `elastic es transform update-transform --transform-id '{id}' --description '{existing}'`                        |
-| `POST /_transform/{id}/_start`                                             | `elastic es transform start-transform --transform-id '{id}'`                                                    |
-| `POST /_transform/{id}/_schedule_now`                                      | `elastic es transform schedule-now-transform --transform-id '{id}'`                                             |
-| `POST /_aliases`                                                           | `elastic es indices update-aliases --actions '{json}'`                                                          |
-| `GET kbn:/api/data_views`                                                  | `elastic kb data-views get-all-data-views-default`                                                              |
-| `POST kbn:/api/data_views/data_view`                                       | `elastic kb data-views create-data-view-default --data-view '{json}'`                                           |
-| `GET /_license`                                                            | `elastic es license get`                                                                                        |
-| `GET /_ml/info`                                                            | `elastic es ml info`                                                                                            |
-| `GET /_ml/trained_models/{model_id}`                                       | `elastic es ml get-trained-models --model-id '{model_id}'`                                                      |
-| `GET /_inference/completion/_all`                                          | `elastic es inference get --task-type completion --inference-id '_all'`                                         |
-| `GET /_ml/anomaly_detectors/_all/_stats`                                   | `elastic es ml get-job-stats --job-id '_all'`                                                                   |
-| `GET kbn:/internal/ml/modules/get_module/{module_id}`                      | CLI gap — ML module get is an internal Kibana API; keep this shorthand as the contract                          |
-| `POST kbn:/internal/ml/modules/setup/{module_id}`                          | CLI gap — ML module setup is an internal Kibana API; keep this shorthand as the contract                        |
-| `GET kbn:/api/detection_engine/rules/prepackaged/_status`                  | CLI gap — no generated prepackaged-status command; keep this shorthand as the contract                          |
-| `POST kbn:/api/detection_engine/index`                                     | CLI gap — no generated detection-engine index command; keep this shorthand as the contract                      |
-| `POST kbn:/api/fleet/epm/packages/security_detection_engine`               | `elastic kb elastic-package-manager-epm post-fleet-epm-packages-pkgname --pkg-name 'security_detection_engine'` |
-| `POST kbn:/internal/detection_engine/prebuilt_rules/installation/_review`  | CLI gap — prebuilt-rule review is an internal Kibana API; keep this shorthand as the contract                   |
-| `POST kbn:/internal/detection_engine/prebuilt_rules/installation/_perform` | CLI gap — prebuilt-rule install is an internal Kibana API; keep this shorthand as the contract                  |
-| `GET kbn:/api/detection_engine/rules`                                      | `elastic kb security-detections-api read-rule --rule-id '{rule_id}'`                                            |
-| `PATCH kbn:/api/detection_engine/rules`                                    | `elastic kb security-detections-api patch-rule --body '{json}'`                                                 |
-| `POST kbn:/api/detection_engine/rules/_bulk_action`                        | CLI gap — generated `perform-rules-bulk-action` accepts only `edit`; keep this shorthand for disable/enable     |
-
-Internal ML-module APIs, prebuilt-rules `_review`/`_perform`, detection-engine index, and rules disable/enable have no
-usable generated CLI commands yet. Keep the HTTP shorthand as the contract; do not add skill-owned scripts as a
-workaround. Generated Fleet EPM get/install commands exist — use those instead of the shorthand.

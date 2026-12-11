@@ -15,7 +15,7 @@ compatibility: >
   Kibana. No Kibana UI is required.
 metadata:
   author: elastic
-  version: 0.3.1
+  version: 0.3.2
   universal: true
 ---
 
@@ -39,9 +39,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -146,11 +147,11 @@ Run these in order. Do not skip to step 5.
    from.
 
 6. **Check alerts and SLOs when relevance is plausible.** The decision is whether a degradation is already known and
-   tracked. Find rules with `GET kbn:/api/alerting/rules/_find` and SLOs with `GET kbn:/api/observability/slos`, then
-   filter to those targeting LLM-related services or integration metrics — the field names from step 3 tell you which
-   rules are related. Firing alerts, or SLOs in violated or degrading status, are evidence of degraded performance. Note
-   that the SLO API's `sli.kql.custom` indicator takes KQL rather than ES|QL; that is an API contract, not a
-   recommendation to use KQL elsewhere.
+   tracked. Find rules with `GET kbn:/api/alerting/rules/_find` and SLOs with
+   `GET kbn:/s/{space_id}/api/observability/slos`, then filter to those targeting LLM-related services or integration
+   metrics — the field names from step 3 tell you which rules are related. Firing alerts, or SLOs in violated or
+   degrading status, are evidence of degraded performance. Note that the SLO API's `sli.kql.custom` indicator takes KQL
+   rather than ES|QL; that is an API contract, not a recommendation to use KQL elsewhere.
 
 ## Use cases and query patterns
 
@@ -231,7 +232,8 @@ FROM traces-*
 integration's guardrail log events. A finish reason such as a content filter is a quality signal, not a transport error.
 
 **"Is there anything already alerting on this?"** — `GET kbn:/api/alerting/rules/_find` and
-`GET kbn:/api/observability/slos`, filtered to the LLM-related services or integration metrics identified in step 2.
+`GET kbn:/s/{space_id}/api/observability/slos`, filtered to the LLM-related services or integration metrics identified
+in step 2.
 
 ## Guidelines
 
@@ -256,16 +258,3 @@ integration's guardrail log events. A finish reason such as a content filter is 
   and Serverless, and the
   [`FROM` command reference](https://www.elastic.co/docs/reference/query-languages/esql/commands/from) applies
   elsewhere.
-
-## Operations
-
-| HTTP API (shorthand)                | `elastic` CLI command                                                  |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| `GET /`                             | `elastic es info`                                                      |
-| `GET /_data_stream/<name>`          | `elastic es indices get-data-stream --name '<name>'`                   |
-| `GET /_resolve/index/<pattern>`     | `elastic es indices resolve-index --name '<pattern>'`                  |
-| `GET /<index>/_mapping`             | `elastic es indices get-mapping --index '<index>'`                     |
-| `GET /_field_caps`                  | `elastic es field-caps --index '<index>' --fields '<fields>'`          |
-| `POST /_query`                      | `elastic es esql query --format tsv --query '<esql>'`                  |
-| `GET kbn:/api/alerting/rules/_find` | `elastic kb alerting get-alerting-rules-find --filter '<filter>'`      |
-| `GET kbn:/api/observability/slos`   | `elastic kb slo find-slos-op --space-id '<space>' --kql-query '<kql>'` |

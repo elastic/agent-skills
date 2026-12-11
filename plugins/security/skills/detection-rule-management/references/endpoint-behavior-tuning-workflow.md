@@ -2,8 +2,8 @@
 
 Analyze alerts from **Elastic Endpoint behavior rules** and add **Endpoint exceptions** to reduce false positives.
 Endpoint exceptions live in **Security → Exceptions → Endpoint Security Exception List** (`/app/security/exceptions`),
-not under individual SIEM rules. Use the scripts in this skill for rule lookup, GitHub rule fetch, and adding endpoint
-list items.
+not under individual SIEM rules. Use the `elastic` CLI for rule lookup and endpoint list items, and
+`scripts/fetch-endpoint-rule-from-github.js` to fetch the rule from GitHub. Paths are relative to the skill's directory.
 
 **Reference:**
 [Add and manage exceptions (Endpoint)](https://www.elastic.co/docs/solutions/security/detect-and-alert/add-manage-exceptions#endpoint-rule-exceptions).
@@ -42,7 +42,7 @@ Kibana rule get by ID.
 Endpoint behavior rule definitions live in the protections-artifacts repo, not in Kibana. To get the **rule id** (UUID)
 and the rule definition:
 
-1. **Get rule.id from the alerts index** by querying with the rule name (from noisy-rules or the UI). Replace
+1. **Get rule.id from the alerts index** by querying with the rule name (from the noisy rules query or the UI). Replace
    `<rule_name>` with the exact behavior rule name (e.g. `Suspicious PowerShell Execution`):
 
 ```esql
@@ -56,12 +56,12 @@ FROM .alerts-security.alerts-*
 1. **Fetch the rule definition** from protections-artifacts using the rule id:
 
 ```bash
-node skills/security/detection-rule-management/scripts/fetch-endpoint-rule-from-github.js --rule-id <rule_id>
+node scripts/fetch-endpoint-rule-from-github.js --rule-id <rule_id>
 ```
 
 Use the printed **query** from GitHub to see fields and existing exclusions; then proceed to Step 2–5b. For SIEM rules
-(not endpoint behavior), use `rule-manager.js find --filter "alert.attributes.name: ..."` to look up by name on the
-stack.
+(not endpoint behavior), use `elastic kb security-detections-api find-rules --filter 'alert.attributes.name: ...'` to
+look up by name on the stack.
 
 ## Step 2–4b: FP likelihood, patterns, entity cross-check
 
@@ -121,12 +121,19 @@ Only after Step 5b shows meaningful reduction and you are confident the pattern 
 (`rule.id` or `rule.name` first):
 
 ```bash
-node skills/security/detection-rule-management/scripts/add-endpoint-exception.js \
-  --name "Exclude <short description> (<rule name>)" \
-  --entries "rule.id:is:<rule_uuid>" "process.executable:matches:C:\\Program Files\\Vendor\\*\\agent.exe" \
-  --comment "FP: Legitimate agent; path + parent verified" \
-  --os-types windows
+elastic kb security-endpoint-exceptions-api create-endpoint-list-item --type simple \
+  --name 'Exclude <short description> (<rule name>)' \
+  --description 'FP: Legitimate agent; path + parent verified' \
+  --os-types '["windows"]' \
+  --entries '[
+    {"field":"rule.id","type":"match","operator":"included","value":"<rule_uuid>"},
+    {"field":"process.executable","type":"wildcard","operator":"included","value":"C:\\Program Files\\Vendor\\*\\agent.exe"}
+  ]'
 ```
+
+Inside JSON, write each Windows backslash as `\\`. Endpoint exception items reject `comments`, so put the reason in
+`--description`. To remove an exception once the user confirms, run
+`elastic kb security-endpoint-exceptions-api delete-endpoint-list-item --item-id <item_id> --yes`.
 
 Verify in Kibana: **Security → Exceptions** → Endpoint Security Exception List.
 

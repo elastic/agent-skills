@@ -44,9 +44,9 @@ POST /_reindex?wait_for_completion=false&slices=auto
 1. Monitor until complete, then verify counts (on Serverless, use `GET /<index>/_count` instead of `_cat/count`):
 
 ```text
-GET _tasks/<task_id>
-GET _cat/count/my-index-v1?h=count
-GET _cat/count/my-index-v2?h=count
+GET /_tasks/<task_id>
+GET /_cat/count/my-index-v1?h=count
+GET /_cat/count/my-index-v2?h=count
 ```
 
 1. Restore production settings (on Serverless, restore only `refresh_interval`):
@@ -137,7 +137,7 @@ destination must use `op_type: "create"`.
    during the reindex (e.g. `"-1"`), then restore it after.
    - Create an index template that matches the new data stream (e.g. `logs-myapp`) with mappings and optional
      `refresh_interval` in settings.
-   - Create the data stream: `PUT _data_stream/<destination-data-stream-name>` (or let reindex create it on first
+   - Create the data stream: `PUT /_data_stream/<destination-data-stream-name>` (or let reindex create it on first
      document if the template exists and you have the required index privilege).
 
 3. **Run reindex from remote** against the Serverless project. Set `source.remote.host` to the ECH cluster URL,
@@ -168,7 +168,7 @@ POST /_reindex?wait_for_completion=false
 1. **Parallelize with query-based partitioning** if the stream is large. Remote reindex does not support slicing. Run
    multiple reindex requests in parallel, each with a `query` that partitions the data (e.g. by `@timestamp` range).
 
-2. **Monitor** via `GET _tasks/<task_id>` (on Serverless you get the task ID from the reindex response; list/cancel may
+2. **Monitor** via `GET /_tasks/<task_id>` (on Serverless you get the task ID from the reindex response; list/cancel may
    not be available). **Verify document count** with `GET /<data-stream-name>/_count` on both ECH and Serverless.
 
 3. **Restore production settings** on the destination if you set `refresh_interval` to `"-1"` in the template for the
@@ -209,7 +209,7 @@ This routes documents to indices named `logs-YYYY-MM-DD` based on the `@timestam
 2. Verify document counts across all resulting indices:
 
 ```text
-GET _cat/count/logs-2025-01-*?h=count
+GET /_cat/count/logs-2025-01-*?h=count
 ```
 
 ## Pattern 4: Merge Multiple Indices into One
@@ -347,7 +347,7 @@ POST /_reindex?wait_for_completion=false&slices=auto&requests_per_second=-1
 1. Monitor progress:
 
 ```text
-GET _tasks/<task_id>
+GET /_tasks/<task_id>
 ```
 
 Watch `status.created` and `status.total` to estimate completion time.

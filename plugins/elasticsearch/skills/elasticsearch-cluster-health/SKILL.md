@@ -8,7 +8,7 @@ description: >
   awareness.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.1.1
   universal: true
 compatibility: Elasticsearch 8.x or 9.x, self-managed or Elastic Cloud Hosted; not
   applicable to Elastic Cloud Serverless, where cluster, shard, and allocation APIs
@@ -29,9 +29,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -158,16 +159,3 @@ remediate disk/watermark — not “node left” alone.
 `primary: true`, `can_allocate: no_valid_shard_copy`, `last_allocation_status: no_valid_shard_copy`. Report: urgent;
 primary data missing; restore node or snapshot; mention `allocate_empty_primary` only as last resort with explicit data
 loss.
-
-## Operations
-
-| HTTP API (shorthand)                                                    | `elastic` CLI command                                                                                    |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `GET /_cluster/health`                                                  | `elastic es cluster health`                                                                              |
-| `GET /_cluster/health?level=indices`                                    | `elastic es cluster health --level indices`                                                              |
-| `POST /_cluster/allocation/explain`                                     | `elastic es cluster allocation-explain`                                                                  |
-| `POST /_cluster/allocation/explain` (specific shard)                    | `elastic es cluster allocation-explain --index '<index>' --shard <id> --primary true` (replica: `false`) |
-| `GET /_cat/allocation`                                                  | `elastic es cat allocation`                                                                              |
-| `GET /_cat/recovery`                                                    | `elastic es cat recovery`                                                                                |
-| `GET /_cat/shards/{index}?h=index,shard,prirep,state,unassigned.reason` | `elastic es cat shards --index '<index>' --h index,shard,prirep,state,unassigned.reason`                 |
-| `POST /_cluster/reroute` (last-resort empty primary — operator only)    | `elastic es cluster reroute --commands '<json>'`                                                         |

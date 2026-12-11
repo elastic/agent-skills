@@ -14,7 +14,7 @@ compatibility: Elasticsearch 8.x or 9.x, self-managed, Elastic Cloud Hosted, or 
   reads and writes.
 metadata:
   author: elastic
-  version: 0.3.0
+  version: 0.3.2
   universal: true
 ---
 
@@ -36,9 +36,10 @@ This skill executes Elasticsearch operations through the `elastic` CLI. If the
 not guess credentials, call the HTTP API directly, or attempt other workarounds.
 
 This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+`GET /{index}/_settings/index.mode`, `POST /_query`). The [CLI operations](references/cli-operations.md) reference maps
+each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API directly.
+
+Read this reference when translating HTTP shorthand into CLI commands.
 
 <!-- end-partial: preamble -->
 
@@ -117,19 +118,3 @@ Example user intents that should trigger this skill:
 - Ask what programming language the user wants to use, don't assume.
 - Avoid generating code with deprecated APIs. If you must use a deprecated API for some reason, explain why and warn
   about future compatibility issues.
-
-## Operations
-
-| HTTP API (shorthand)           | `elastic` CLI command                                                                |
-| ------------------------------ | ------------------------------------------------------------------------------------ |
-| `GET /`                        | `elastic es info`                                                                    |
-| `GET /_cat/indices`            | `elastic es cat indices --index '<pattern>'`                                         |
-| `GET /{index}/_mapping`        | `elastic es indices get-mapping --index '<index>'`                                   |
-| `GET /{index}/_count`          | `elastic es count --index '<index>'`                                                 |
-| `POST /{index}/_search`        | `elastic es search --index '<index>' --input-file '<search-body.json>'`              |
-| `POST /_query`                 | `elastic es esql query --format tsv --query "<esql>"`                                |
-| `PUT /{index}`                 | `elastic es indices create --index '<index>' --mappings '<json>' --aliases '<json>'` |
-| `POST /_aliases`               | `elastic es indices update-aliases --actions '<json>'`                               |
-| `POST /_bulk`                  | `elastic es bulk --index '<index>' --input-file '<ndjson-path>'`                     |
-| `PUT /_ingest/pipeline/{name}` | `elastic es ingest put-pipeline --id '<name>' --input-file '<json-path>'`            |
-| `PUT /_synonyms/{id}`          | `elastic es synonyms put-synonym --id '<id>' --synonyms-set '<json>'`                |

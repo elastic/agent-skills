@@ -40,7 +40,7 @@ with `manage_security` privileges.
 ### Get organizations
 
 ```text
-GET /organizations
+GET cloud:/api/v1/organizations
 ```
 
 Returns the list of organizations the authenticated user belongs to. Use to auto-discover `organization_id`.
@@ -77,7 +77,7 @@ curl -s -H "Authorization: ApiKey $EC_API_KEY" \
 ### List members
 
 ```text
-GET /organizations/{organization_id}/members
+GET cloud:/api/v1/organizations/{organization_id}/members
 ```
 
 ```bash
@@ -108,7 +108,7 @@ curl -s -H "Authorization: ApiKey $EC_API_KEY" \
 ### Invite users
 
 ```text
-POST /organizations/{organization_id}/invitations
+POST cloud:/api/v1/organizations/{organization_id}/invitations
 ```
 
 ```bash
@@ -160,7 +160,7 @@ custom role for the same project.
 ### List pending invitations
 
 ```text
-GET /organizations/{organization_id}/invitations
+GET cloud:/api/v1/organizations/{organization_id}/invitations
 ```
 
 ```bash
@@ -171,7 +171,7 @@ curl -s -H "Authorization: ApiKey $EC_API_KEY" \
 ### Cancel invitations
 
 ```text
-DELETE /organizations/{organization_id}/invitations/{invitation_tokens}
+DELETE cloud:/api/v1/organizations/{organization_id}/invitations/{invitation_tokens}
 ```
 
 `invitation_tokens` is a comma-separated list of invitation token strings.
@@ -184,7 +184,7 @@ curl -s -X DELETE -H "Authorization: ApiKey $EC_API_KEY" \
 ### Remove members
 
 ```text
-DELETE /organizations/{organization_id}/members/{user_ids}
+DELETE cloud:/api/v1/organizations/{organization_id}/members/{user_ids}
 ```
 
 `user_ids` is a comma-separated list of user IDs.
@@ -210,7 +210,7 @@ curl -s -X DELETE -H "Authorization: ApiKey $EC_API_KEY" \
 ### Add role assignments to a user
 
 ```text
-POST /users/{user_id}/role_assignments
+POST cloud:/api/v1/users/{user_id}/role_assignments
 ```
 
 ```bash
@@ -349,7 +349,7 @@ ID (`elasticsearch-viewer`, `observability-viewer`, or `security-viewer`) for th
 ### Remove role assignments
 
 ```text
-DELETE /users/{user_id}/role_assignments
+DELETE cloud:/api/v1/users/{user_id}/role_assignments
 ```
 
 Uses the same body schema as `POST`. Removes the specified role assignments from the user.
@@ -368,7 +368,7 @@ return 403.
 ### Create an API key
 
 ```text
-POST /users/auth/keys
+POST cloud:/api/v1/users/auth/keys
 ```
 
 ```bash
@@ -478,7 +478,7 @@ The `key` field is returned **only once** at creation. Store it securely.
 ### List all API keys
 
 ```text
-GET /users/auth/keys
+GET cloud:/api/v1/users/auth/keys
 ```
 
 ```bash
@@ -489,7 +489,7 @@ curl -s -H "Authorization: ApiKey $EC_API_KEY" \
 ### Delete API keys
 
 ```text
-DELETE /users/auth/keys
+DELETE cloud:/api/v1/users/auth/keys
 ```
 
 ```bash

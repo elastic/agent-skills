@@ -224,7 +224,8 @@ FROM traces-*.otel-*
 That result decides which branch to take, and the branch matters because the two paths share no field names. Pod and
 namespace attributes mean the service is Kubernetes-hosted and the kubeletstats fields apply. A populated `host.name`
 with no pod attributes means the service runs on a VM or a bare host, where every `k8s.*` field is empty — read the host
-metrics instead. Do not conclude that a service is unsaturated because the Kubernetes query returned nothing.
+metrics instead. Do not conclude that a service is unsaturated because the Kubernetes query returned nothing. OOM kills,
+CPU throttling, and host saturation degrade APM health directly.
 
 ### Kubernetes-hosted services
 
