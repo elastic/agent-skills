@@ -318,7 +318,7 @@ settings:
 
 ## Lifecycle
 
-The fast loop, using the operations from [SKILL.md](../SKILL.md#operations):
+The fast loop:
 
 1. Write YAML to a file.
 2. If every step is read-only or authorized, `POST kbn:/api/workflows/test` with `{ workflowYaml, inputs }`. Otherwise

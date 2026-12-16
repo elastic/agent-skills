@@ -33,7 +33,7 @@ All Serverless traffic filter API calls use base URL `https://api.elastic-cloud.
 ### List traffic filters
 
 ```text
-GET /api/v1/serverless/traffic-filters
+GET cloud:/api/v1/serverless/traffic-filters
 ```
 
 Returns all traffic filters for the authenticated organization.
@@ -66,7 +66,7 @@ Returns all traffic filters for the authenticated organization.
 ### Create a traffic filter
 
 ```text
-POST /api/v1/serverless/traffic-filters
+POST cloud:/api/v1/serverless/traffic-filters
 ```
 
 Creates a traffic filter consisting of a set of rules.
@@ -107,7 +107,7 @@ Creates a traffic filter consisting of a set of rules.
 ### Get a traffic filter
 
 ```text
-GET /api/v1/serverless/traffic-filters/{id}
+GET cloud:/api/v1/serverless/traffic-filters/{id}
 ```
 
 Retrieves a single traffic filter by ID.
@@ -123,7 +123,7 @@ Retrieves a single traffic filter by ID.
 ### Update a traffic filter
 
 ```text
-PATCH /api/v1/serverless/traffic-filters/{id}
+PATCH cloud:/api/v1/serverless/traffic-filters/{id}
 ```
 
 Partially updates a traffic filter. Only include the fields to change.
@@ -144,7 +144,7 @@ Partially updates a traffic filter. Only include the fields to change.
 ### Delete a traffic filter
 
 ```text
-DELETE /api/v1/serverless/traffic-filters/{id}
+DELETE cloud:/api/v1/serverless/traffic-filters/{id}
 ```
 
 Deletes a traffic filter by ID. Fails with `400` if the filter is still associated with a project. Disassociate the
@@ -176,7 +176,7 @@ filter from all projects first using the project PATCH endpoint.
 ### List PrivateLink region metadata
 
 ```text
-GET /api/v1/serverless/traffic-filters/metadata
+GET cloud:/api/v1/serverless/traffic-filters/metadata
 ```
 
 Returns region-specific PrivateLink connectivity metadata (service names, domain names, availability zones). Use this to
@@ -273,7 +273,7 @@ filter API. This skill handles that association in its Serverless projects workf
 ### Associate a filter with a project
 
 ```text
-PATCH /api/v1/serverless/projects/{type}/{id}
+PATCH cloud:/api/v1/serverless/projects/{type}/{id}
 ```
 
 Include the `traffic_filters` field with the **complete list** of filter IDs to associate:
@@ -289,7 +289,7 @@ Any filter ID not included in the list is disassociated from the project. To rem
 ### List projects associated with a filter
 
 ```text
-GET /api/v1/serverless/projects/{type}?traffic_filter={filter-id}
+GET cloud:/api/v1/serverless/projects/{type}?traffic_filter={filter-id}
 ```
 
 Returns projects that have the specified filter associated.
@@ -297,7 +297,7 @@ Returns projects that have the specified filter associated.
 ### Include filters at project creation
 
 ```text
-POST /api/v1/serverless/projects/{type}
+POST cloud:/api/v1/serverless/projects/{type}
 ```
 
 Include `traffic_filters` in the creation request body to associate filters from the start:

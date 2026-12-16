@@ -6,7 +6,7 @@ description: >
   YAML, understand triggers or steps, or run a quick test loop against a real Kibana.
 metadata:
   author: elastic
-  version: 0.5.0
+  version: 0.5.1
   universal: true
 compatibility: Kibana 9.4 or later with matching Elasticsearch and an Enterprise license,
   or an Elastic Serverless project with Workflows available; requires the `elastic`
@@ -25,14 +25,51 @@ steps.
 
 ## Environment Configuration
 
-This skill executes Elasticsearch operations through the `elastic` CLI. If the
-[`elastic` CLI](https://github.com/elastic/cli#configuration) is not installed, tell the user what it is needed for. Do
-not guess credentials, call the HTTP API directly, or attempt other workarounds.
+This skill executes Elasticsearch operations through one of two interfaces:
 
-This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+- **`elastic` CLI:** works with on-prem clusters, Elastic Cloud Hosted deployments, and Elastic Cloud Serverless
+  projects.
+- **mcp.elastic.co:** a remote MCP server, accessible at `https://mcp.elastic.co/mcp`. It works with Elastic Cloud
+  Serverless projects only.
+
+**Choose the interface.** Use the first rule that applies:
+
+1. The user explicitly states the interface (CLI or MCP): use that one.
+2. The `elastic` CLI is installed: use the CLI.
+3. The mcp.elastic.co tools are available: use mcp.elastic.co, unless the user has said they are working with an on-prem
+   cluster or an Elastic Cloud Hosted deployment. Do not ask whether the cluster is Serverless before trying:
+   `list_projects` shows what projects mcp.elastic.co can reach.
+4. Neither is available, or mcp.elastic.co is the only one available and cannot reach the user's cluster: stop and tell
+   the user the task needs an interface that can. Ask the user whether they have an existing cluster they want to work
+   with. If they don't and it's a new usage of Elastic, recommend mcp.elastic.co. Otherwise, recommend mcp.elastic.co
+   for Elastic Cloud Serverless, and the CLI for on-prem clusters or Elastic Cloud Hosted deployments. Ask which the
+   user has when it is unclear. Offer to set up the recommended interface, either by following the
+   [CLI installation instructions](https://www.elastic.co/docs/reference/elastic-cli/cli/installation.md) or by
+   connecting the MCP server, and continue once the user agrees and the interface works.
+
+Stay with the chosen interface for the whole task so every operation reaches the same destination. Do not guess
+credentials, call the HTTP API directly, or attempt other workarounds.
+
+**Translate operations.** This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`,
+`GET /{index}/_mapping`, `GET /{index}/_settings/index.mode`, `POST /_query`). Look up each shorthand in the reference
+for the interface in use, and run it through that interface, replacing each `<placeholder>` with the value the process
+calls for.
+
+- **`elastic` CLI:** the [CLI operations](references/cli-operations.md) reference maps each shorthand to the equivalent
+  `elastic` CLI command. Check the command's `--help` before adding flags a row doesn't show.
+- **mcp.elastic.co:** the [MCP operations](references/mcp-operations.md) reference maps each shorthand to the equivalent
+  tool call.
+  - Call `list_projects` first and pass the chosen project's `id` as `<project-id>`. Ask the user when several projects
+    could apply, and skip any marked `restricted`. When no listed project is the one the user is working with,
+    mcp.elastic.co cannot reach their cluster: apply rule 4 instead of continuing.
+  - `arguments` mirrors the REST request as `path`, `query`, and `body`.
+  - Call `describe_tool` before adding arguments a row doesn't show, and `discover_tool` to find the `api` for an
+    operation the table doesn't list.
+
+For both interfaces, a row whose cell starts with `Gap:` cannot run through that interface. Check whether the other
+interface's reference has an invocation for the operation. If so, tell the user the operation needs the other interface,
+and offer to set it up when it is not available. Switch to it for the rest of the task only after the user agrees and
+confirms it reaches the same cluster or project.
 
 <!-- end-partial: preamble -->
 
@@ -64,9 +101,6 @@ State which path you picked and why in one sentence before proceeding. Measured 
   `POST kbn:/api/workflows/step/test` runs the selected step. Test only when every executed action is read-only or the
   user authorized its effects. Otherwise test a copy whose writes, notifications, and external calls are replaced with
   `console`, then restore the real steps and save the workflow disabled.
-- **Cite endpoints in HTTP shorthand, never raw transport.** This skill's body refers to operations like
-  `POST kbn:/api/workflows/test`. The [Operations](#operations) table is the single place where shorthand binds to a
-  concrete CLI command.
 - **Prefer purpose-built actions over generic `http`.** For Slack/Jira/PagerDuty/etc., prefer the connector step type
   (e.g. `slack2.sendMessage`) over a raw `http` call. Discover the exact action type via `get_step_definitions` (or the
   strict schema on the fallback path).
@@ -84,8 +118,8 @@ State which path you picked and why in one sentence before proceeding. Measured 
 Use when `platform.workflows.*` tools are registered on the target Kibana. All calls go through
 `POST kbn:/api/agent_builder/tools/_execute` with `{ "tool_id": "...", "tool_params": { ... } }`. Response shape:
 `{ "results": [ { "type": "other", "data": { ... }, "tool_result_id": "..." } ] }` — the payload you want is
-`.results[0].data`. Send the request body from a file and write the response to a file (see [Operations](#operations)),
-then jq against that file; do not inline `python3 -c` on multi-line JSON.
+`.results[0].data`. Send the request body from a file and write the response to a file, then jq against that file; do
+not inline `python3 -c` on multi-line JSON.
 
 **Keep context small; minimize round-trips.** Do NOT front-load the whole step catalog — pull only the targeted details
 you need, keep large tool output in files (not the transcript), and author in as few turns as possible (measured
@@ -233,63 +267,3 @@ bounded retry if requested.
 
 For unfamiliar shapes on the schema path, read [Workflow Patterns](references/workflow-patterns.md) and
 [Generation Tips](references/generation-tips.md) before drafting.
-
-## Operations
-
-The HTTP-shorthand references in the body above bind to the `elastic` CLI commands below. Multi-line YAML and JSON
-payloads are easier to pass via `--input-file <path>` than as inline flags.
-
-**Workflows API (both paths).**
-
-| HTTP API (shorthand)                                      | `elastic` CLI command                                                                         |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `GET /`                                                   | `elastic es info`                                                                             |
-| `GET kbn:/api/workflows`                                  | `elastic stack kb workflows get-workflows`                                                    |
-| `GET kbn:/api/workflows/workflow/{id}`                    | `elastic stack kb workflows get-workflows-workflow-id --id <id>`                              |
-| `POST kbn:/api/workflows/workflow`                        | `elastic stack kb workflows post-workflows-workflow --input-file <path>`                      |
-| `PUT kbn:/api/workflows/workflow/{id}`                    | `elastic stack kb workflows put-workflows-workflow-id --id <id> --input-file <path>`          |
-| `DELETE kbn:/api/workflows/workflow/{id}`                 | `elastic stack kb workflows delete-workflows-workflow-id --id <id>`                           |
-| `DELETE kbn:/api/workflows/workflow/{id}?force=true`      | `elastic stack kb workflows delete-workflows-workflow-id --id <id> --force true`              |
-| `POST kbn:/api/workflows/test`                            | `elastic stack kb workflows post-workflows-test --input-file <path>`                          |
-| `POST kbn:/api/workflows/workflow/{id}/run`               | `elastic stack kb workflows post-workflows-workflow-id-run --id <id> --inputs <json>`         |
-| `POST kbn:/api/workflows/step/test`                       | `elastic stack kb workflows post-workflows-step-test --input-file <path>`                     |
-| `GET kbn:/api/workflows/executions/{executionId}`         | `elastic stack kb workflows get-workflows-executions-executionid --execution-id <id>`         |
-| `GET kbn:/api/workflows/executions/{executionId}/logs`    | `elastic stack kb workflows get-workflows-executions-executionid-logs --execution-id <id>`    |
-| `POST kbn:/api/workflows/executions/{executionId}/cancel` | `elastic stack kb workflows post-workflows-executions-executionid-cancel --execution-id <id>` |
-| `POST kbn:/api/workflows/executions/{executionId}/resume` | `elastic stack kb workflows post-workflows-executions-executionid-resume --execution-id <id>` |
-| `GET kbn:/api/workflows/workflow/{workflowId}/executions` | `elastic stack kb workflows get-workflows-workflow-workflowid-executions --workflow-id <id>`  |
-| `GET kbn:/api/workflows/schema?loose=false`               | `elastic stack kb workflows get-workflows-schema --loose false`                               |
-| `GET kbn:/api/workflows/connectors`                       | `elastic stack kb workflows get-workflows-connectors`                                         |
-
-**Agent Builder tools (Discovery-tools path).**
-
-Every tool below is invoked through the same execute endpoint. Pass `--input-file` a JSON file with
-`{ "tool_id": "...", "tool_params": { ... } }`.
-
-| HTTP API (shorthand)                         | `elastic` CLI command                                                                 |
-| -------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `GET kbn:/api/agent_builder/tools`           | `elastic stack kb agent-builder get-agent-builder-tools`                              |
-| `POST kbn:/api/agent_builder/tools/_execute` | `elastic stack kb agent-builder post-agent-builder-tools-execute --input-file <path>` |
-
-Workflow-relevant `tool_id`s:
-
-| `tool_id`                                    | Purpose                                                                                        |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `platform.workflows.validate_workflow`       | Validate a YAML string; failure response includes step definitions for referenced step types.  |
-| `platform.workflows.workflow_execute_step`   | Execute one step against the real environment (with user confirmation for unsafe steps).       |
-| `platform.workflows.get_step_definitions`    | Look up step type params, outputs, examples. `stepType` for exact match, `search` for keyword. |
-| `platform.workflows.get_trigger_definitions` | Look up a trigger's full event schema.                                                         |
-| `platform.workflows.get_connectors`          | List connector instances configured on the target.                                             |
-| `platform.workflows.get_examples`            | Search the bundled example library for working YAML patterns.                                  |
-
-**Notes.**
-
-For `post-workflows-test`, the input file is JSON of the form `{ "workflowYaml": "...", "inputs": {} }` (or `workflowId`
-in place of `workflowYaml`). For `post-workflows-workflow`, use `{ "yaml": "...", "id": "..." }` — `id` is optional. For
-`put-workflows-workflow-id`, include only the fields to update from `name`, `enabled`, `tags`, `yaml`, and
-`description`. Deletion is soft by default. Use `force=true` only when permanent deletion and immediate ID reuse are
-intended. The Kibana API version is `2023-10-31`; the CLI sets it automatically.
-
-When invoking read-only `get-` commands from a shell that leaves stdin open (some terminals and agent runtimes do this),
-append `</dev/null` to avoid an `EAGAIN: resource temporarily unavailable` crash — e.g.
-`elastic stack kb workflows get-workflows-executions-executionid --execution-id "{id}" </dev/null`.

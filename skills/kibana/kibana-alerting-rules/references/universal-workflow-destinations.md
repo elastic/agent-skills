@@ -3,8 +3,7 @@
 Action policies deliver notifications by scheduling Kibana Workflows. Each destination is
 `{ "type": "workflow", "id": "<workflow_id>" }`, and the workflow's steps reach external systems through connectors.
 
-Operations in this reference are written in HTTP shorthand (`kbn:/...`). Run each with the `elastic` CLI command that
-the [Operations](../SKILL.md#operations) table maps it to; the CLI handles authentication and headers.
+Operations in this reference are written in HTTP shorthand (`kbn:/...`).
 
 ## Contents
 

@@ -1,7 +1,7 @@
 # Query recipes
 
 Ready-made queries for the common investigation paths. Every ES|QL query here runs via `POST /_query`; the alert lookup
-runs via `GET kbn:/api/alerting/rules/_find`. See the `## Operations` table in `SKILL.md` for the CLI bindings.
+runs via `GET kbn:/api/alerting/rules/_find`.
 
 ## Most-restarting pods in a namespace
 
@@ -28,7 +28,7 @@ FROM metrics-kubeletstatsreceiver.otel-*
 Sustained ratio >1.0 = throttling. Transient >1.0 with avg <0.5 is usually benign burst.
 
 Limit utilization is read at the container level, not the pod level — see
-[Container-level against pod-level limit utilization](../SKILL.md#container-level-against-pod-level-limit-utilization).
+[Container-level against pod-level limit utilization](fields.md#container-level-against-pod-level-limit-utilization).
 All-`null` ratios mean no CPU limit is declared on any container in the pod, not that the pod is idle. In that case use
 node-relative consumption, which is emitted regardless of limits:
 
@@ -85,3 +85,25 @@ rules — `[Kubernetes OTel] Pod CrashLoopBackOff` (tags `kubernetes`, `pod-heal
 filters on a naming convention neither rule follows, and `executionStatus.status:active` returns only rules firing at
 this instant and hides every healthy rule. Both rules were `ok` at the time of measurement, so the narrowed form reports
 no Kubernetes alerting coverage on a cluster that has two Kubernetes rules.
+
+## APM metric aggregation gotchas
+
+**`PERCENTILE` does not work on OTel `histogram` type** (as of 8.15). For APM duration percentiles, use `AVG` on the
+`aggregate_metric_double` summary field (`AVG(transaction.duration.summary)` divides sum by value_count). For true
+percentiles, fall back to Kibana Query DSL.
+
+**`COUNT(agg_metric_double)` returns `value_count` (events), not doc count.** `SUM(field)` gives the sum component;
+`AVG(field)` gives sum/value_count. Do not use `SUM(transaction.duration.summary)` as an event-count proxy — it returns
+total duration.
+
+## VALUES()-free rewrite
+
+Where it is not available, move the field into the `BY` clause instead of aggregating it — one row per distinct value
+carries the same information:
+
+```esql
+| STATS restarts = MAX(k8s.container.restarts), phase = MAX(k8s.pod.phase)
+    BY term_reason = k8s.container.status.last_terminated_reason
+| SORT restarts DESC
+| LIMIT 10
+```

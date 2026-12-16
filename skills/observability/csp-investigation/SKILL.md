@@ -17,7 +17,7 @@ compatibility: >
   need a Kibana context on the same deployment. Read-only.
 metadata:
   author: elastic
-  version: 0.2.0
+  version: 0.2.2
   universal: true
 ---
 
@@ -36,14 +36,51 @@ itself is the harness's job.
 
 ## Environment Configuration
 
-This skill executes Elasticsearch operations through the `elastic` CLI. If the
-[`elastic` CLI](https://github.com/elastic/cli#configuration) is not installed, tell the user what it is needed for. Do
-not guess credentials, call the HTTP API directly, or attempt other workarounds.
+This skill executes Elasticsearch operations through one of two interfaces:
 
-This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+- **`elastic` CLI:** works with on-prem clusters, Elastic Cloud Hosted deployments, and Elastic Cloud Serverless
+  projects.
+- **mcp.elastic.co:** a remote MCP server, accessible at `https://mcp.elastic.co/mcp`. It works with Elastic Cloud
+  Serverless projects only.
+
+**Choose the interface.** Use the first rule that applies:
+
+1. The user explicitly states the interface (CLI or MCP): use that one.
+2. The `elastic` CLI is installed: use the CLI.
+3. The mcp.elastic.co tools are available: use mcp.elastic.co, unless the user has said they are working with an on-prem
+   cluster or an Elastic Cloud Hosted deployment. Do not ask whether the cluster is Serverless before trying:
+   `list_projects` shows what projects mcp.elastic.co can reach.
+4. Neither is available, or mcp.elastic.co is the only one available and cannot reach the user's cluster: stop and tell
+   the user the task needs an interface that can. Ask the user whether they have an existing cluster they want to work
+   with. If they don't and it's a new usage of Elastic, recommend mcp.elastic.co. Otherwise, recommend mcp.elastic.co
+   for Elastic Cloud Serverless, and the CLI for on-prem clusters or Elastic Cloud Hosted deployments. Ask which the
+   user has when it is unclear. Offer to set up the recommended interface, either by following the
+   [CLI installation instructions](https://www.elastic.co/docs/reference/elastic-cli/cli/installation.md) or by
+   connecting the MCP server, and continue once the user agrees and the interface works.
+
+Stay with the chosen interface for the whole task so every operation reaches the same destination. Do not guess
+credentials, call the HTTP API directly, or attempt other workarounds.
+
+**Translate operations.** This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`,
+`GET /{index}/_mapping`, `GET /{index}/_settings/index.mode`, `POST /_query`). Look up each shorthand in the reference
+for the interface in use, and run it through that interface, replacing each `<placeholder>` with the value the process
+calls for.
+
+- **`elastic` CLI:** the [CLI operations](references/cli-operations.md) reference maps each shorthand to the equivalent
+  `elastic` CLI command. Check the command's `--help` before adding flags a row doesn't show.
+- **mcp.elastic.co:** the [MCP operations](references/mcp-operations.md) reference maps each shorthand to the equivalent
+  tool call.
+  - Call `list_projects` first and pass the chosen project's `id` as `<project-id>`. Ask the user when several projects
+    could apply, and skip any marked `restricted`. When no listed project is the one the user is working with,
+    mcp.elastic.co cannot reach their cluster: apply rule 4 instead of continuing.
+  - `arguments` mirrors the REST request as `path`, `query`, and `body`.
+  - Call `describe_tool` before adding arguments a row doesn't show, and `discover_tool` to find the `api` for an
+    operation the table doesn't list.
+
+For both interfaces, a row whose cell starts with `Gap:` cannot run through that interface. Check whether the other
+interface's reference has an invocation for the operation. If so, tell the user the operation needs the other interface,
+and offer to set it up when it is not available. Switch to it for the rest of the task only after the user agrees and
+confirms it reaches the same cluster or project.
 
 <!-- end-partial: preamble -->
 
@@ -60,9 +97,8 @@ useful without a cluster; one that only asks for setup is not.
 Every ES|QL query in this skill and in the provider references runs via `POST /_query`. Discovering which data streams
 and fields a deployment actually has uses `GET /_resolve/index/<pattern>` and `GET /_field_caps` (the way to learn
 whether a sparse counter has ever been mapped — see Guidelines). Active alerts are read with
-`GET kbn:/api/alerting/rules/_find`; shipped SLOs with `GET kbn:/api/observability/slos`. The [Operations](#operations)
-table maps each to its `elastic` CLI equivalent. Express predicates natively in ES|QL; do not use Query DSL or the `KQL`
-function.
+`GET kbn:/api/alerting/rules/_find`; shipped SLOs with `GET kbn:/api/observability/slos`. Express predicates natively in
+ES|QL; do not use Query DSL or the `KQL` function.
 
 ## Router — read the provider reference first
 
@@ -214,15 +250,3 @@ A first-class outcome. Show the incident-vs-baseline numbers for the alerting me
 ratio is near 1× and the discriminating metrics are at baseline, state `ALERT FIRED BUT SYSTEM APPEARS HEALTHY`, list
 what you checked, and recommend tuning the rule (window, threshold relative to the resource's own normal) rather than
 constructing a cause from ambient fluctuation.
-
-## Operations
-
-| HTTP API (shorthand)                | `elastic` CLI command                                                  |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| `GET /`                             | `elastic es info`                                                      |
-| `POST /_query`                      | `elastic es esql query --format tsv --query '<esql>'`                  |
-| `GET /_resolve/index/<pattern>`     | `elastic es indices resolve-index --name '<pattern>'`                  |
-| `GET /<index>/_mapping`             | `elastic es indices get-mapping --index '<index>'`                     |
-| `GET /_field_caps`                  | `elastic es field-caps --index '<index>' --fields '<fields>'`          |
-| `GET kbn:/api/alerting/rules/_find` | `elastic kb alerting get-alerting-rules-find --filter '<filter>'`      |
-| `GET kbn:/api/observability/slos`   | `elastic kb slo find-slos-op --space-id '<space>' --kql-query '<kql>'` |

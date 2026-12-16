@@ -1,9 +1,10 @@
 # Chart Design Guidelines
 
-What a good chart looks like, and how to express it in the visualization config JSON. These rules apply to every inline
-`vis` panel `config` and every standalone visualization body. [Chart Types Reference](chart-types-reference.md)
-documents the schema of each chart type; this document tells you which settings to choose. Palette names, ids, and hex
-values are in the [Kibana Palette Catalog](color-palettes.md).
+What a good chart looks like, and how to express it in the visualization config JSON. These rules apply to Lens: every
+inline `vis` panel `config` and every standalone visualization body. Custom content panels follow
+[Custom Content Panels](custom-content.md) instead. [Chart Types Reference](chart-types-reference.md) documents the
+schema of each chart type; this document tells you which settings to choose. Palette names, ids, and hex values are in
+the [Kibana Palette Catalog](color-palettes.md).
 
 Every section has two parts: **Design** (the preference, stated without JSON) and **Config** (how to carry it out). Do
 not invent a second design policy in the config: the config only implements the design.
@@ -40,16 +41,16 @@ Choose the type that best fits the user's intent and the nature of the data bein
   Choose for cross-tabulations (for example "request methods by status code", "error distribution across services and
   environments").
 
-When a request fits none of these, pick the closest supported type and explain the substitution.
+When a request fits none of these, use a [custom content panel](custom-content.md) on 9.6+; on older clusters, pick the
+closest supported type and explain the substitution.
 
 ## General rules (all chart types)
 
 ### Design
 
-- **Titles:** omit the panel title when the chart already displays the information within itself (metric, gauge, tag
-  cloud, and waffle charts show their value and label directly). When a title is needed, make it self-explanatory and
-  exhaustive so axis titles become unnecessary. Never duplicate information across the title, axis titles, and metric
-  labels.
+- **Titles:** omit the panel title when the chart already displays the information within itself (metric and gauge
+  charts show their value and label directly). When a title is needed, make it self-explanatory and exhaustive so axis
+  titles become unnecessary. Never duplicate information across the title, axis titles, and metric labels.
 - **Units:** show values in their natural unit whenever the data has a well-known one — percentages for utilization and
   rates, bytes for storage, memory, and network volume, bits for network throughput, human-readable durations for
   latency and response times. Column names and the request often reveal the unit (for example "cpu", "percent",
@@ -298,8 +299,7 @@ Supported `legend.statistics` values: `min`, `max`, `avg`, `median`, `range`, `l
 
 ## Tag cloud
 
-- Only for short strings (tags, status codes, country codes, browsers); never for long text. No panel title — the terms
-  are the content.
+- Only for short strings (tags, status codes, country codes, browsers); never for long text.
 - No coloring rules beyond the general [Color](#color) guidance.
 
 ## Region map

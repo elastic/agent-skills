@@ -4,7 +4,8 @@ This reference documents the HTTP API calls used to explain anomaly scores and m
 
 **Two API layers are used:**
 
-- **ML REST API** (`GET /_ml/anomaly_detectors/...`) — for job config and stats. Available everywhere.
+- **ML REST API** (`GET /_ml/anomaly_detectors/{job_id}` and `GET /_ml/anomaly_detectors/{job_id}/_stats`) — for job
+  config and stats. Available everywhere.
 - **Standard `_search` API** (`POST /.ml-anomalies-*/_search`) — for all result queries. Fully supported in Elastic
   Serverless. Used instead of the ML results REST endpoints (`/_ml/anomaly_detectors/{job_id}/results/...`) which return
   HTTP 410 in Elastic Serverless.

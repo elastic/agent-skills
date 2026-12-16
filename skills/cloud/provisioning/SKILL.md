@@ -13,7 +13,7 @@ compatibility: >
   Cloud Hosted. Depends on a configured Cloud context (see cloud-onboarding).
 metadata:
   author: elastic
-  version: 0.3.0
+  version: 0.3.1
   universal: true
 ---
 
@@ -27,23 +27,62 @@ configuring Cloud authentication and managing organization access, use the **clo
 
 ## Environment Configuration
 
-This skill operates the Elastic Cloud control plane through the `elastic` CLI. If the
-[`elastic` CLI](https://github.com/elastic/cli#configuration) is not installed, tell the user what it is needed for. Do
-not guess credentials, bypass the CLI to call the HTTP API directly, or attempt other workarounds.
+This skill operates the Elastic Cloud control plane through one of two interfaces:
 
-Control-plane operations authenticate against the Elastic Cloud API (organization scope), not a single stack deployment.
-The `elastic` CLI reads this from its active context, which stores an Elastic Cloud API key in the OS keychain. If a
-control-plane call fails with an authentication error, the context is missing or lacks a Cloud API key — instruct the
-user to add one, and **never** ask the user to paste an API key into the chat:
+- **`elastic` CLI:** works with all of Elastic Cloud.
+- **mcp.elastic.co:** a remote MCP server, accessible at `https://mcp.elastic.co/mcp`. It works with Elastic Cloud
+  Serverless projects only.
+
+**Choose the interface.** Use the first rule that applies:
+
+1. The user explicitly states the interface (CLI or MCP): use that one.
+2. The `elastic` CLI is installed: use the CLI.
+3. The mcp.elastic.co tools are available: use mcp.elastic.co, unless the user has said the task involves Elastic Cloud
+   Hosted deployments. Do not ask whether the user works with Serverless before trying: `Gap:` rows in the MCP
+   operations reference mark what mcp.elastic.co cannot reach.
+4. Neither is available, or mcp.elastic.co is the only one available and cannot reach what the user is working with:
+   stop and tell the user the task needs an interface that can. Ask the user whether they have existing Elastic Cloud
+   deployments or projects they want to work with. If they don't and it's a new usage of Elastic, recommend
+   mcp.elastic.co. Otherwise, recommend mcp.elastic.co for Elastic Cloud Serverless projects, and the CLI for Elastic
+   Cloud Hosted deployments. Ask which the user has when it is unclear. Offer to set up the recommended interface,
+   either by following the
+   [CLI installation instructions](https://www.elastic.co/docs/reference/elastic-cli/cli/installation.md) or by
+   connecting the MCP server, and continue once the user agrees and the interface works.
+
+Stay with the chosen interface for the whole task so every operation reaches the same destination. Do not guess
+credentials, bypass the interface to call the HTTP API directly, or attempt other workarounds.
+
+**Authenticate the CLI.** With the `elastic` CLI, control-plane operations authenticate against the Elastic Cloud API
+(organization scope), not a single stack deployment. The CLI reads this from its active context, which stores an Elastic
+Cloud API key in the OS keychain. If a control-plane call fails with an authentication error, the context is missing or
+lacks a Cloud API key. Instruct the user to add one, and **never** ask the user to paste an API key into the chat:
 
 > "Configure an Elastic Cloud context for the `elastic` CLI, then re-run. Generate an Organization-level key at
 > [Elastic Cloud API keys](https://cloud.elastic.co/account/keys) and register it without echoing the secret in chat."
 
-This skill references control-plane operations in HTTP-shorthand form with the `cloud:` prefix (e.g.,
-`GET cloud:/api/v1/organizations`, `POST cloud:/api/v1/serverless/projects/elasticsearch`). The
-[Operations](#operations) table at the end of this document maps each shorthand to the equivalent `elastic cloud`
-command — always use the CLI rather than calling the HTTP API directly. Discover the organization ID from
-`GET cloud:/api/v1/organizations`; do not ask the user for it.
+**Translate operations.** This skill references control-plane operations in HTTP-shorthand form with the `cloud:` prefix
+(e.g., `GET cloud:/api/v1/organizations`, `POST cloud:/api/v1/serverless/projects/elasticsearch`). Look up each
+shorthand in the reference for the interface in use, and run it through that interface, replacing each `<placeholder>`
+with the value the process calls for.
+
+- **`elastic` CLI:** the [CLI operations](references/cli-operations.md) reference maps each shorthand to the equivalent
+  `elastic cloud` command. Check the command's `--help` before adding flags a row doesn't show.
+- **mcp.elastic.co:** the [MCP operations](references/mcp-operations.md) reference maps each shorthand to the equivalent
+  tool call.
+  - `cloud:` rows use the `control-plane` target, which takes no `project_id`.
+  - For rows that target a project, call `list_projects` first and pass the chosen project's `id` as `<project-id>`. Ask
+    the user when several projects could apply, and skip any marked `restricted`. When no listed project is the one the
+    user is working with, mcp.elastic.co cannot reach it: apply rule 4 instead of continuing.
+  - `arguments` mirrors the REST request as `path`, `query`, and `body`.
+  - Call `describe_tool` before adding arguments a row doesn't show, and `discover_tool` to find the `api` for an
+    operation the table doesn't list.
+
+For both interfaces, a row whose cell starts with `Gap:` cannot run through that interface. Check whether the other
+interface's reference has an invocation for the operation. If so, tell the user the operation needs the other interface,
+and offer to set it up when it is not available. Switch to it for the rest of the task only after the user agrees and
+confirms it reaches the same organization.
+
+Discover the organization ID from `GET cloud:/api/v1/organizations`; do not ask the user for it.
 
 <!-- end-partial: cloud-preamble -->
 
@@ -239,37 +278,3 @@ the template and stack version, then `POST cloud:/api/v1/deployments`, wait unti
 - Keep Serverless traffic filters and Hosted deployment traffic-filter rulesets separate — they are different APIs.
 - For granting user access and Cloud API keys, see **cloud-onboarding**; for Elasticsearch data-plane key lifecycle, see
   **elasticsearch-authn**.
-
-## Operations
-
-| HTTP API (shorthand)                                                           | `elastic` CLI command                                                                               |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `GET cloud:/api/v1/serverless/regions`                                         | `elastic cloud serverless regions list-regions`                                                     |
-| `POST cloud:/api/v1/serverless/projects/elasticsearch`                         | `elastic cloud serverless projects search create --input-file <json> --wait --save-as <ctx>`        |
-| `POST cloud:/api/v1/serverless/projects/observability`                         | `elastic cloud serverless projects observability create --input-file <json> --wait --save-as <ctx>` |
-| `POST cloud:/api/v1/serverless/projects/security`                              | `elastic cloud serverless projects security create --input-file <json> --wait --save-as <ctx>`      |
-| `GET cloud:/api/v1/serverless/projects/elasticsearch`                          | `elastic cloud serverless projects search list`                                                     |
-| `GET cloud:/api/v1/serverless/projects/elasticsearch/{id}`                     | `elastic cloud serverless projects search get --id <id>`                                            |
-| `GET cloud:/api/v1/serverless/projects/elasticsearch/{id}/status`              | `elastic cloud serverless projects search get-status --id <id>`                                     |
-| `PATCH cloud:/api/v1/serverless/projects/elasticsearch/{id}`                   | `elastic cloud serverless projects search patch --id <id> --input-file <json>`                      |
-| `DELETE cloud:/api/v1/serverless/projects/elasticsearch/{id}`                  | `elastic cloud serverless projects search delete --id <id>`                                         |
-| `POST cloud:/api/v1/serverless/projects/elasticsearch/{id}/_reset-credentials` | `elastic cloud serverless projects search reset-credentials --id <id> --save-as <ctx>`              |
-| `POST cloud:/api/v1/serverless/projects/elasticsearch/{id}/_resume`            | `elastic cloud serverless projects search resume --id <id>`                                         |
-| `GET cloud:/api/v1/serverless/traffic-filters`                                 | `elastic cloud serverless traffic-filters list-traffic-filters --region <region>`                   |
-| `POST cloud:/api/v1/serverless/traffic-filters`                                | `elastic cloud serverless traffic-filters create-traffic-filter --input-file <json>`                |
-| `GET cloud:/api/v1/serverless/traffic-filters/{id}`                            | `elastic cloud serverless traffic-filters get-traffic-filter --id <id>`                             |
-| `PATCH cloud:/api/v1/serverless/traffic-filters/{id}`                          | `elastic cloud serverless traffic-filters patch-traffic-filter --id <id> --input-file <json>`       |
-| `DELETE cloud:/api/v1/serverless/traffic-filters/{id}`                         | `elastic cloud serverless traffic-filters delete-traffic-filter --id <id>`                          |
-| `GET cloud:/api/v1/serverless/traffic-filters/metadata`                        | `elastic cloud serverless traffic-filters get-traffic-filter-metadata --region <region>`            |
-| `GET cloud:/api/v1/deployments/templates`                                      | `elastic cloud hosted deployment-templates get-deployment-templates-v2`                             |
-| `GET cloud:/api/v1/deployments`                                                | `elastic cloud hosted deployments list-deployments`                                                 |
-| `POST cloud:/api/v1/deployments`                                               | `elastic cloud hosted deployments create-deployment --input-file <json>`                            |
-| `GET cloud:/api/v1/deployments/{id}`                                           | `elastic cloud hosted deployments get-deployment --deployment-id <id>`                              |
-| `PUT cloud:/api/v1/deployments/{id}`                                           | `elastic cloud hosted deployments update-deployment --deployment-id <id> --input-file <json>`       |
-| `POST cloud:/api/v1/deployments/{id}/_shutdown`                                | `elastic cloud hosted deployments shutdown-deployment --deployment-id <id>`                         |
-| `POST cloud:/api/v1/deployments/{id}/_restore`                                 | `elastic cloud hosted deployments restore-deployment --deployment-id <id>`                          |
-| `GET /_security/_authenticate`                                                 | `elastic es security authenticate`                                                                  |
-| `POST /_security/api_key`                                                      | `elastic es security create-api-key --input-file <json>`                                            |
-
-Use the matching `projects observability …` / `projects security …` commands for observability and security project
-types.

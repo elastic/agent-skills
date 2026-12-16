@@ -219,7 +219,7 @@ Common regions for serverless projects:
 | `azure-brazilsouth`        | Sao Paulo       |
 | `azure-centralus`          | Iowa            |
 
-Use `GET /api/v1/serverless/regions` for the complete, up-to-date list. Only regions with
+Use `GET cloud:/api/v1/serverless/regions` for the complete, up-to-date list. Only regions with
 `project_creation_enabled: true` accept new projects.
 
 ## Error responses
