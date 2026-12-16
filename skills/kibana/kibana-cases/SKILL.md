@@ -8,7 +8,7 @@ description: >
   triage output.
 metadata:
   author: elastic
-  version: 0.2.0
+  version: 0.2.1
   universal: true
 compatibility: Kibana 8.x or 9.x with matching Elasticsearch — self-managed, Elastic
   Cloud Hosted, or Elastic Cloud Serverless. Cases are partitioned by solution owner
@@ -26,14 +26,51 @@ enriched with observables, and pushed to external incident-management systems vi
 
 ## Environment Configuration
 
-This skill executes Elasticsearch operations through the `elastic` CLI. If the
-[`elastic` CLI](https://github.com/elastic/cli#configuration) is not installed, tell the user what it is needed for. Do
-not guess credentials, call the HTTP API directly, or attempt other workarounds.
+This skill executes Elasticsearch operations through one of two interfaces:
 
-This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+- **`elastic` CLI:** works with on-prem clusters, Elastic Cloud Hosted deployments, and Elastic Cloud Serverless
+  projects.
+- **mcp.elastic.co:** a remote MCP server, accessible at `https://mcp.elastic.co/mcp`. It works with Elastic Cloud
+  Serverless projects only.
+
+**Choose the interface.** Use the first rule that applies:
+
+1. The user explicitly states the interface (CLI or MCP): use that one.
+2. The `elastic` CLI is installed: use the CLI.
+3. The mcp.elastic.co tools are available: use mcp.elastic.co, unless the user has said they are working with an on-prem
+   cluster or an Elastic Cloud Hosted deployment. Do not ask whether the cluster is Serverless before trying:
+   `list_projects` shows what projects mcp.elastic.co can reach.
+4. Neither is available, or mcp.elastic.co is the only one available and cannot reach the user's cluster: stop and tell
+   the user the task needs an interface that can. Ask the user whether they have an existing cluster they want to work
+   with. If they don't and it's a new usage of Elastic, recommend mcp.elastic.co. Otherwise, recommend mcp.elastic.co
+   for Elastic Cloud Serverless, and the CLI for on-prem clusters or Elastic Cloud Hosted deployments. Ask which the
+   user has when it is unclear. Offer to set up the recommended interface, either by following the
+   [CLI installation instructions](https://www.elastic.co/docs/reference/elastic-cli/cli/installation.md) or by
+   connecting the MCP server, and continue once the user agrees and the interface works.
+
+Stay with the chosen interface for the whole task so every operation reaches the same destination. Do not guess
+credentials, call the HTTP API directly, or attempt other workarounds.
+
+**Translate operations.** This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`,
+`GET /{index}/_mapping`, `GET /{index}/_settings/index.mode`, `POST /_query`). Look up each shorthand in the reference
+for the interface in use, and run it through that interface, replacing each `<placeholder>` with the value the process
+calls for.
+
+- **`elastic` CLI:** the [CLI operations](references/cli-operations.md) reference maps each shorthand to the equivalent
+  `elastic` CLI command. Check the command's `--help` before adding flags a row doesn't show.
+- **mcp.elastic.co:** the [MCP operations](references/mcp-operations.md) reference maps each shorthand to the equivalent
+  tool call.
+  - Call `list_projects` first and pass the chosen project's `id` as `<project-id>`. Ask the user when several projects
+    could apply, and skip any marked `restricted`. When no listed project is the one the user is working with,
+    mcp.elastic.co cannot reach their cluster: apply rule 4 instead of continuing.
+  - `arguments` mirrors the REST request as `path`, `query`, and `body`.
+  - Call `describe_tool` before adding arguments a row doesn't show, and `discover_tool` to find the `api` for an
+    operation the table doesn't list.
+
+For both interfaces, a row whose cell starts with `Gap:` cannot run through that interface. Check whether the other
+interface's reference has an invocation for the operation. If so, tell the user the operation needs the other interface,
+and offer to set it up when it is not available. Switch to it for the rest of the task only after the user agrees and
+confirms it reaches the same cluster or project.
 
 <!-- end-partial: preamble -->
 
@@ -206,8 +243,7 @@ User: "Find the case about the failing payment service."
 - The solution `owner` is fixed once established — never query or write across multiple owners in one request.
 - `_find` with `search` may return 500 errors on Serverless; prefer `tags` filtering or a plain list there.
 - `tags` filtering is exact-match only — partial matches do not work.
-- Attach alerts one at a time via the public comments endpoint; the bulk attachment endpoint is internal (see
-  [Operations](#operations)).
+- Attach alerts one at a time via the public comments endpoint; the bulk attachment endpoint is internal.
 - For non-default Kibana Spaces, prefix paths with `kbn:/s/<space_id>/api/cases/...`.
 
 ## Common pitfalls
@@ -223,33 +259,3 @@ User: "Find the case about the failing payment service."
 
 - [references/kibana-cases-api.md](references/kibana-cases-api.md) — Endpoints, request/response shapes, query params
 - [Kibana Cases API](https://www.elastic.co/docs/api/doc/kibana/group/endpoint-cases)
-
-## Operations
-
-| HTTP API (shorthand)                                 | `elastic` CLI command                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `POST kbn:/api/cases`                                | `elastic kb cases create-case --input-file '<case.json>'`                             |
-| `GET kbn:/api/cases/_find`                           | `elastic kb cases find-cases` ¹                                                       |
-| `GET kbn:/api/cases/{caseId}`                        | `elastic kb cases get-case --case-id '<id>'`                                          |
-| `PATCH kbn:/api/cases`                               | `elastic kb cases update-case --input-file '<cases.json>'`                            |
-| `DELETE kbn:/api/cases`                              | `elastic kb cases delete-case --yes` ²                                                |
-| `POST kbn:/api/cases/{caseId}/comments`              | `elastic kb cases add-case-comment --case-id '<id>' --input-file '<attachment.json>'` |
-| `GET kbn:/api/cases/{caseId}/comments/_find`         | `elastic kb cases find-case-comments --case-id '<id>'`                                |
-| `GET kbn:/api/cases/{caseId}/alerts`                 | `elastic kb cases get-case-alerts --case-id '<id>'`                                   |
-| `GET kbn:/api/cases/alerts/{alertId}`                | `elastic kb cases get-cases-by-alert --alert-id '<id>' [--owner '<owner>']`           |
-| `GET kbn:/api/cases/configure`                       | `elastic kb cases get-case-configuration`                                             |
-| `POST kbn:/api/cases/{caseId}/observables`           | _(no CLI binding — use HTTP shorthand)_                                               |
-| `PATCH kbn:/api/cases/{caseId}/observables/{obsId}`  | _(no CLI binding — use HTTP shorthand)_                                               |
-| `DELETE kbn:/api/cases/{caseId}/observables/{obsId}` | _(no CLI binding — use HTTP shorthand)_                                               |
-
-¹ `find-cases` exposes no filter flags in the current CLI release; for `owner`, `status`, `tags`, `search`, and
-pagination, run `GET kbn:/api/cases/_find` with query params via the HTTP transport directly.
-
-² `delete-case` exposes no `--ids` flag in the current CLI release; to target specific cases, run
-`DELETE kbn:/api/cases?ids=<json-array>` via the HTTP transport directly.
-
-**Internal-only endpoints (no public binding).** Bulk get (`POST /internal/cases/_bulk_get`), find-similar
-(`POST /internal/cases/{caseId}/_similar`), and bulk attachment
-(`POST /internal/cases/{caseId}/attachments/_bulk_create`) are internal — use the public per-item operations above
-instead. Assignee changes and `create_from_template` have no dedicated endpoints: set `assignees` through
-`PATCH /api/cases`, and apply templates by merging `GET /api/cases/configure` output into the create payload.

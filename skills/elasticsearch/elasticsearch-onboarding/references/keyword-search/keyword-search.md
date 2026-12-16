@@ -79,7 +79,7 @@ PUT /products
 **Synonyms (optional):** Use the Elasticsearch Synonyms API so synonyms can be updated without reindexing:
 
 ```http
-PUT _synonyms/my-synonyms
+PUT /_synonyms/my-synonyms
 {
   "synonyms_set": [
     { "id": "wireless", "synonyms": "wireless, bluetooth" }

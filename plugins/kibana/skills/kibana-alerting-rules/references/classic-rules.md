@@ -7,8 +7,7 @@ Use this reference for classic Kibana alerting rules (`kbn:/api/alerting/rule`).
 Use classic rules only when the user names a classic rule type or edits an existing classic rule. Classic rules cannot
 be migrated to Universal Alerting; edit them in place.
 
-Operations in this reference are written in HTTP shorthand (`kbn:/...`). Run each with the `elastic` CLI command that
-the [Operations](../SKILL.md#operations) table maps it to; the CLI handles authentication and headers.
+Operations in this reference are written in HTTP shorthand (`kbn:/...`).
 
 ## Requirements
 

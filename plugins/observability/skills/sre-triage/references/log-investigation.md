@@ -101,8 +101,8 @@ mapping fails the query, so confirm the fields first when working against unfami
 `attributes.exception.message`, but `error.message` and `event.original` were **absent from the mapping entirely** —
 naming either in a `COALESCE` or a `WHERE` fails the whole query with `Unknown column`. `error.message` is an ECS field
 that arrives via the ECS-to-OTel aliasing on integration-sourced logs; it is not created by the OTel index templates
-alone. Run `GET logs-*/_field_caps?fields=body.text,message,error.message,error.exception.message,exception.message` and
-build the `COALESCE` from what comes back.
+alone. Run `GET /logs-*/_field_caps?fields=body.text,message,error.message,error.exception.message,exception.message`
+and build the `COALESCE` from what comes back.
 
 ## The one-call funnel query
 

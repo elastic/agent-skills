@@ -149,7 +149,7 @@ PUT /knowledge-base
 Use an ingest pipeline to embed chunks at index time.
 
 ```http
-PUT _ingest/pipeline/embed-knowledge-base
+PUT /_ingest/pipeline/embed-knowledge-base
 {
   "processors": [
     {

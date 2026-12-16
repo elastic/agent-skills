@@ -122,8 +122,7 @@ Token costs accumulate from conversation history, tool response payloads, and th
 ## Programmatic Access
 
 Agent Builder is accessed through the Kibana Agent Builder HTTP API. In universal skills, cite endpoints with the `kbn:`
-prefix (for example `GET kbn:/api/agent_builder/tools`). The [Operations](../SKILL.md#operations) section in `SKILL.md`
-maps each shorthand to the `elastic kb agent-builder` CLI command.
+prefix (for example `GET kbn:/api/agent_builder/tools`).
 
 ### Key Endpoints
 

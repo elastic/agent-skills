@@ -9,6 +9,7 @@ Reference for the Kibana Cases REST API endpoints used by the case-management sk
 - Search/find cases
 - Get case details
 - Update cases
+- Delete cases
 - Add comments
 - Attach alerts
 - Get alerts for a case
@@ -95,6 +96,13 @@ Body is an array of case updates:
 
 The `version` field is required for optimistic concurrency control. Get it from a prior GET request.
 
+## Delete cases
+
+`DELETE /api/cases?ids=["<case_id>"]`
+
+`ids` is a JSON array of case IDs. The response is empty (HTTP 204). Comments and alert attachments are deleted with the
+case.
+
 ## Add comments
 
 `POST /api/cases/{caseId}/comments`
@@ -152,7 +160,7 @@ kbn-xsrf: true
 Authorization: ApiKey <base64_api_key>
 ```
 
-These are handled automatically by `kibana-client.js` in the shared directory.
+The `elastic` CLI adds these for you.
 
 ## Spaces
 
@@ -162,4 +170,4 @@ If using Kibana Spaces, prefix paths with `/s/<space_name>`:
 POST /s/security-ops/api/cases
 ```
 
-The `KibanaClient` accepts a `space` parameter for this.
+The `elastic` CLI uses the space in its context's Kibana URL.

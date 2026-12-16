@@ -1,0 +1,21 @@
+# CLI Operations
+
+| HTTP API (shorthand)                                                                   | `elastic` CLI command                                                                                                                |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `DELETE /_security/role/{name}`                                                        | `elastic es security delete-role --name '<name>'`                                                                                    |
+| `DELETE cloud:/api/v1/organizations/{org_id}/members/{user_ids}`                       | `elastic cloud orgs delete-organization-memberships --organization-id '<org_id>' --user-ids '<csv>'`                                 |
+| `DELETE cloud:/api/v1/organizations/{organization_id}/invitations/{invitation_tokens}` | `elastic cloud orgs delete-organization-invitations --organization-id '<organization_id>' --invitation-tokens '<invitation_tokens>'` |
+| `DELETE cloud:/api/v1/users/auth/keys`                                                 | `elastic cloud auth delete-api-keys --input-file '<json>'`                                                                           |
+| `DELETE cloud:/api/v1/users/{user_id}/role_assignments`                                | `elastic cloud users remove-role-assignments --user-id '<user_id>' --input-file '<json>'`                                            |
+| `GET /_security/role`                                                                  | `elastic es security get-role`                                                                                                       |
+| `GET /_security/role/{name}`                                                           | `elastic es security get-role --name '<name>'`                                                                                       |
+| `GET cloud:/api/v1/organizations`                                                      | `elastic cloud orgs list-organizations`                                                                                              |
+| `GET cloud:/api/v1/organizations/{org_id}/members`                                     | `elastic cloud orgs list-organization-members --organization-id '<org_id>'`                                                          |
+| `GET cloud:/api/v1/organizations/{organization_id}/invitations`                        | `elastic cloud orgs list-organization-invitations --organization-id '<organization_id>'`                                             |
+| `GET cloud:/api/v1/serverless/regions`                                                 | `elastic cloud serverless regions list-regions`                                                                                      |
+| `GET cloud:/api/v1/users/auth/keys`                                                    | `elastic cloud auth get-api-keys`                                                                                                    |
+| `POST cloud:/api/v1/organizations/{organization_id}/invitations`                       | `elastic cloud orgs create-organization-invitations --organization-id '<organization_id>' --input-file '<invitations.json>'`         |
+| `POST cloud:/api/v1/users/auth/keys`                                                   | `elastic cloud auth create-api-key --input-file '<json>'`                                                                            |
+| `POST cloud:/api/v1/users/{user_id}/role_assignments`                                  | `elastic cloud users add-role-assignments --user-id '<user_id>' --input-file '<json>'`                                               |
+| `PUT /_security/role/marketing-reader`                                                 | `elastic es security put-role --name 'marketing-reader' --input-file '<role.json>'`                                                  |
+| `PUT /_security/role/{name}`                                                           | `elastic es security put-role --name '<name>' --input-file '<json>'`                                                                 |

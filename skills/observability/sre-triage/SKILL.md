@@ -18,7 +18,7 @@ compatibility: >
   Elasticsearch ML APIs. Read-only.
 metadata:
   author: elastic
-  version: 0.5.2
+  version: 0.5.5
   universal: true
 ---
 
@@ -39,14 +39,51 @@ saturated; it does not diagnose why the pod or the node behind it is failing.
 
 ## Environment Configuration
 
-This skill executes Elasticsearch operations through the `elastic` CLI. If the
-[`elastic` CLI](https://github.com/elastic/cli#configuration) is not installed, tell the user what it is needed for. Do
-not guess credentials, call the HTTP API directly, or attempt other workarounds.
+This skill executes Elasticsearch operations through one of two interfaces:
 
-This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+- **`elastic` CLI:** works with on-prem clusters, Elastic Cloud Hosted deployments, and Elastic Cloud Serverless
+  projects.
+- **mcp.elastic.co:** a remote MCP server, accessible at `https://mcp.elastic.co/mcp`. It works with Elastic Cloud
+  Serverless projects only.
+
+**Choose the interface.** Use the first rule that applies:
+
+1. The user explicitly states the interface (CLI or MCP): use that one.
+2. The `elastic` CLI is installed: use the CLI.
+3. The mcp.elastic.co tools are available: use mcp.elastic.co, unless the user has said they are working with an on-prem
+   cluster or an Elastic Cloud Hosted deployment. Do not ask whether the cluster is Serverless before trying:
+   `list_projects` shows what projects mcp.elastic.co can reach.
+4. Neither is available, or mcp.elastic.co is the only one available and cannot reach the user's cluster: stop and tell
+   the user the task needs an interface that can. Ask the user whether they have an existing cluster they want to work
+   with. If they don't and it's a new usage of Elastic, recommend mcp.elastic.co. Otherwise, recommend mcp.elastic.co
+   for Elastic Cloud Serverless, and the CLI for on-prem clusters or Elastic Cloud Hosted deployments. Ask which the
+   user has when it is unclear. Offer to set up the recommended interface, either by following the
+   [CLI installation instructions](https://www.elastic.co/docs/reference/elastic-cli/cli/installation.md) or by
+   connecting the MCP server, and continue once the user agrees and the interface works.
+
+Stay with the chosen interface for the whole task so every operation reaches the same destination. Do not guess
+credentials, call the HTTP API directly, or attempt other workarounds.
+
+**Translate operations.** This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`,
+`GET /{index}/_mapping`, `GET /{index}/_settings/index.mode`, `POST /_query`). Look up each shorthand in the reference
+for the interface in use, and run it through that interface, replacing each `<placeholder>` with the value the process
+calls for.
+
+- **`elastic` CLI:** the [CLI operations](references/cli-operations.md) reference maps each shorthand to the equivalent
+  `elastic` CLI command. Check the command's `--help` before adding flags a row doesn't show.
+- **mcp.elastic.co:** the [MCP operations](references/mcp-operations.md) reference maps each shorthand to the equivalent
+  tool call.
+  - Call `list_projects` first and pass the chosen project's `id` as `<project-id>`. Ask the user when several projects
+    could apply, and skip any marked `restricted`. When no listed project is the one the user is working with,
+    mcp.elastic.co cannot reach their cluster: apply rule 4 instead of continuing.
+  - `arguments` mirrors the REST request as `path`, `query`, and `body`.
+  - Call `describe_tool` before adding arguments a row doesn't show, and `discover_tool` to find the `api` for an
+    operation the table doesn't list.
+
+For both interfaces, a row whose cell starts with `Gap:` cannot run through that interface. Check whether the other
+interface's reference has an invocation for the operation. If so, tell the user the operation needs the other interface,
+and offer to set it up when it is not available. Switch to it for the rest of the task only after the user agrees and
+confirms it reaches the same cluster or project.
 
 <!-- end-partial: preamble -->
 
@@ -138,46 +175,12 @@ Conflict rules:
 
 ## Data sources
 
-OTel-native data streams, verified against Elasticsearch 9.6.0:
-
-| Data                          | Index pattern                                                                                               |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Traces (spans, transactions)  | `traces-*.otel-*`; classic Elastic APM agent ingest also lands in `traces*apm*`                             |
-| Logs                          | `logs-*.otel-*`                                                                                             |
-| Raw metrics                   | `metrics-*.otel-*`; classic APM agent ingest also lands in `metrics*apm*`                                   |
-| Service inventory (1m rollup) | `metrics-service_summary.1m.otel-*`                                                                         |
-| Transaction rollups (1m)      | `metrics-service_transaction.1m.otel-*`, `metrics-transaction.1m.otel-*`                                    |
-| Dependency rollups (1m)       | `metrics-service_destination.1m.otel-*`                                                                     |
-| Kubernetes                    | `metrics-kubeletstatsreceiver.otel-*`, `metrics-k8sclusterreceiver.otel-*`, `logs-k8seventsreceiver.otel-*` |
-| Host (VM, bare metal)         | `metrics-hostmetricsreceiver.otel-*`; the Elastic Agent system integration lands in `metrics-system.*`      |
-
-`service.name` is populated on traces, metrics, and logs, so it is the join key across all three. Use flat OTel field
-paths in ES|QL (`k8s.pod.name`, not `resource.attributes.k8s.pod.name`). When analyzing OTel application metrics, the
-ES|QL `TS` (time series) command gives more efficient metric queries. It is GA on Serverless; on Stack it is preview in
-9.2 and GA in 9.4, so below 9.4 use `FROM` with `BUCKET` instead. `TS` also rejects `COUNT(*)` — count a field instead.
-
-The recipes in this skill and its references are written against the OTel-native streams above. A service instrumented
-with the classic Elastic APM agent ships to `traces-apm*` and `metrics-apm*` under different field names
-(`transaction.duration.us`, `event.outcome`), so these recipes return no rows for it. An empty result on a service that
-is otherwise clearly alive is therefore a scope boundary, not evidence of an outage: check which index family the
-service actually writes (`GET /_cat/indices`) and report the ingest path rather than concluding from silence.
-
-## ES|QL feature availability
-
-Three features this skill uses are newer than its 8.11 base floor. Check `GET /` before relying on them:
-`build_flavor: "serverless"` means all three are available; otherwise compare `version.number` against the Stack column.
-Never report "no data" when the real answer is that the query did not run — say which feature was unavailable and use
-the fallback.
-
-| Feature      | Serverless | Stack                    | Licence      | Used by                                          | Fallback                                                                  |
-| ------------ | ---------- | ------------------------ | ------------ | ------------------------------------------------ | ------------------------------------------------------------------------- |
-| `FORK`       | GA         | preview 9.1-9.3, GA 9.4+ | any          | The log funnel, and the subpopulation comparison | Run each branch as a separate query and combine the results yourself      |
-| `CATEGORIZE` | GA         | preview 9.0, GA 9.1      | **Platinum** | Message categorization inside the log funnel     | Group by a truncated message prefix, or funnel on structured error fields |
-| `TS`         | GA         | preview 9.2, GA 9.4      | any          | OTel application metric queries                  | `FROM` with `BUCKET` over the same data stream                            |
-
-The Platinum requirement on `CATEGORIZE` is not a version check. A 9.6 Stack cluster on a Basic or Gold licence fails it
-exactly as an 8.11 cluster fails `FORK`, and the error names the licence rather than the syntax. On Serverless the
-function is GA with no separate licence gate.
+Traces live in `traces-*.otel-*`, logs in `logs-*.otel-*`, metrics in `metrics-*.otel-*`. `service.name` is the join key
+across all three. Recipes target OTel-native streams; a classic Elastic APM agent service writes `traces-apm*` with
+different fields, so an empty result on a live service is a scope boundary, not an outage. `FORK` (Stack 9.4+),
+`CATEGORIZE` (Stack 9.1+, Platinum) and `TS` (Stack 9.4+) need a version check with `GET /` and have fallbacks; never
+report "no data" when the query did not run. See
+[Data sources and ES|QL feature availability](references/data-sources.md).
 
 ## Process: triage a degraded service
 
@@ -200,11 +203,8 @@ function is GA with no separate licence gate.
    determine active state** — the Alerting API response is the source of truth. Fetch a rule's full definition with
    `GET kbn:/api/alerting/rule/{id}` when its `params` are needed.
 
-   **Do not narrow this call server-side.** The `_find` `filter` parameter is KQL over saved-object _attributes_, and
-   `params` is not among them — `filter=alert.attributes.params.serviceName:<name>` returns zero rules on a cluster that
-   has them. Narrowing by `search=apm&search_fields=tags`, by `alertTypeId`, or by `consumer` is worse: it drops rules
-   on a naming convention or a rule-type allowlist, and the rules it drops are disproportionately the all-services ones.
-   See [references/slo-and-alerts.md](references/slo-and-alerts.md) for the measured failure.
+   **Do not narrow this call server-side** — not by `params`, tags, `alertTypeId`, or `consumer`. See
+   [Why the call is deliberately unnarrowed](references/slo-and-alerts.md) for the measured failure.
 
    From the fetched set, evaluate **both** rules whose `params.serviceName` matches the service **and** rules where
    `params.serviceName` is absent, because the latter are all-services rules that apply to it too. Read
@@ -236,13 +236,9 @@ function is GA with no separate licence gate.
    - **Subpopulation** — when only part of the traffic is bad, compare the failure or slow rate per candidate attribute
      against the overall rate to find which attribute is over-represented. See
      [references/apm-signals.md](references/apm-signals.md).
-   - **Infrastructure** — read the resource attributes on the service's spans (`k8s.pod.name`, `container.id`,
-     `host.name`) first, then branch on what they contain. Pod and namespace attributes mean the service is
-     Kubernetes-hosted: check `k8s.container.cpu_limit_utilization` and `k8s.container.memory_limit_utilization` in
-     `metrics-kubeletstatsreceiver.otel-*`. A `host.name` with no pod attributes means the service runs on a VM or bare
-     host, where every `k8s.*` field is empty: check `system.cpu.utilization`, `system.memory.utilization`, and
-     `system.cpu.load_average.1m` in `metrics-hostmetricsreceiver.otel-*` instead. OOM kills, CPU throttling, and host
-     saturation degrade APM health directly. See [references/apm-signals.md](references/apm-signals.md).
+   - **Infrastructure** — read `k8s.pod.name`, `container.id`, and `host.name` off the service's spans first. Pod
+     attributes mean Kubernetes (kubeletstats limit utilization); `host.name` alone means a VM or bare host (hostmetrics
+     `system.*` utilization). See [Infrastructure saturation](references/apm-signals.md).
    - **Recent change** — a deploy is the most common cause of a step change. Search deploy annotations for the service
      with `GET kbn:/api/apm/services/{serviceName}/annotation/search` over the incident window, and compare the failure
      or latency rate by `service.version` in the subpopulation query. An annotation inside the onset window is a strong
@@ -270,31 +266,8 @@ throughput, latency percentiles, and error rate over `traces-*.otel-*` against t
 is at 99.2% against a 99.5% target with a burn rate above 1, the verdict is unhealthy on SLO violation, and the golden
 signals are the explanation, not the verdict.
 
-**"Why is the frontend slow?"** — compare p95 and p99 for the current window against the previous window of equal
-length. If service-level latency rose while per-destination latency in `metrics-service_destination.1m.otel-*` is flat,
-the added time is inside the service; if one destination's average response time rose in step with it, the dependency is
-the cause and the frontend is a victim.
-
-**"Only some checkout requests fail"** — run the subpopulation comparison: failure rate grouped by `service.version`,
-`k8s.pod.name`, `host.name`, and `cloud.region` alongside the overall failure rate. An attribute value whose failure
-rate is several times the overall rate, on a volume large enough to matter, is the correlated attribute. On live data,
-grouping frontend server spans by route showed a 3.8% slow rate for `POST` against a 0.9% overall rate — a 4x lift that
-localizes the problem to write paths.
-
-**"The cart service logs look bad"** — run the funnel over `logs-*.otel-*` scoped to `service.name == "cart"`: get
-trend, total, samples, and message categorization in one `FORK`, then add `NOT ... LIKE` exclusions for each dominant
-pattern and re-run with the full accumulated filter until fewer than 20 patterns remain. High log volume alone is not a
-health verdict — check the golden signals before calling the service degraded.
-
-**"Is the payment service's upstream healthy?"** — query `metrics-service_destination.1m.otel-*` for it. Zero rows means
-the service does not emit dependency metrics. Report that dependency data is unavailable for this service and give the
-verdict from the signals that do exist; do not report the upstreams as healthy.
-
-**"An alert fired on api-gateway"** — fetch the enabled rules with no server-side narrowing, then match in memory on
-`params.serviceName == "api-gateway"` **and** on rules with no `params.serviceName`, reading `execution_status.status`
-to see which are firing. Read the firing rule's threshold from `GET kbn:/api/alerting/rule/{id}`, then query the same
-metric over the same window in ES|QL to confirm the rule is describing a real change rather than a threshold that is set
-too tight.
+See [Triage examples](references/triage-examples.md) for slow, partial-failure, noisy-log, no-dependency-data, and
+fired-alert walkthroughs.
 
 ## Guidelines
 
@@ -329,26 +302,3 @@ too tight.
 - Pass `--drop-null-columns` on `POST /_query` when a result is mostly empty columns. Infrastructure metrics are sparse
   by nature — limit utilization is absent wherever no limit is declared — and the flag collapses the noise while listing
   the suppressed column names under `all_columns`, so nothing is hidden.
-
-## Operations
-
-| HTTP API (shorthand)                                        | `elastic` CLI command                                                                                                              |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /`                                                     | `elastic es info`                                                                                                                  |
-| `POST /_query`                                              | `elastic es esql query --format tsv --query '<esql>'`                                                                              |
-| `GET /_resolve/index/{pattern}`                             | `elastic es indices resolve-index --name '<pattern>'`                                                                              |
-| `GET /_ml/anomaly_detectors`                                | `elastic es ml get-jobs`                                                                                                           |
-| `GET /_ml/anomaly_detectors/_stats`                         | `elastic es ml get-job-stats`                                                                                                      |
-| `GET /_ml/anomaly_detectors/{id}/results/records`           | `elastic es ml get-records --job-id '<id>'`                                                                                        |
-| `GET kbn:/api/observability/slos`                           | `elastic kb slo find-slos-op --space-id '<space>' --kql-query '<kql>'`                                                             |
-| `GET kbn:/api/observability/slos/{id}`                      | `elastic kb slo get-slo-op --space-id '<space>' --slo-id '<id>'`                                                                   |
-| `GET kbn:/api/alerting/rules/_find`                         | `elastic kb alerting get-alerting-rules-find --filter '<filter>'`                                                                  |
-| `GET kbn:/api/alerting/rule/{id}`                           | `elastic kb alerting get-alerting-rule-id --id '<id>'`                                                                             |
-| `GET kbn:/api/apm/services/{serviceName}/annotation/search` | `elastic kb apm-annotations get-annotation --service-name '<service>' --environment '<env>' --start '<iso8601>' --end '<iso8601>'` |
-
-The SLO find command takes a KQL query string because that is the API's contract; it is not an exception to the ES|QL
-rule for data queries.
-
-The annotation search route rejects a request that omits `environment`, so pass `ENVIRONMENT_ALL` when the service's
-environment is not known. Only the search direction is in scope: this skill is read-only, so the companion
-create-annotation operation is deliberately not bound.

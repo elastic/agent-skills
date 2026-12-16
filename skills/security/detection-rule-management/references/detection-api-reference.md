@@ -1,6 +1,6 @@
 # Kibana Detection Engine API Reference
 
-Quick reference for the detection rules and exceptions APIs used by `rule_manager.py`.
+Quick reference for the detection rules and exceptions APIs used by this skill's `elastic` CLI commands.
 
 ## Detection rules
 
@@ -154,11 +154,7 @@ Bulk edit sub-actions (`edit` field):
 }
 ```
 
-## Environment variables
+## Connection
 
-| Variable                | Required | Description           |
-| ----------------------- | -------- | --------------------- |
-| `ELASTICSEARCH_URL`     | Yes      | Elasticsearch URL     |
-| `ELASTICSEARCH_API_KEY` | Yes      | Elasticsearch API key |
-| `KIBANA_URL`            | Yes      | Kibana URL            |
-| `KIBANA_API_KEY`        | Yes      | Kibana API key        |
+The `elastic` CLI reads the cluster URL and credentials from its config file. Run `elastic status` to check which
+cluster it points at.

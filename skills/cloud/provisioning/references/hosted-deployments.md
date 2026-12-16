@@ -27,7 +27,7 @@ CPU-optimized). List templates for the target region first, then either referenc
 copy its `deployment_template` resource block and adjust sizing.
 
 ```text
-GET /api/v1/deployments/templates?region=us-east-1
+GET cloud:/api/v1/deployments/templates?region=us-east-1
 ```
 
 Each template exposes an `id`, `name`, `description`, and a `deployment_template` resource definition. Region is a
@@ -36,7 +36,7 @@ required query parameter for the templates listing.
 ## Create a deployment
 
 ```text
-POST /api/v1/deployments
+POST cloud:/api/v1/deployments
 ```
 
 Minimal request using a template, with per-resource sizing overrides:
@@ -111,12 +111,12 @@ is for mining a scoped Elasticsearch API key (`POST /_security/api_key`); use th
 
 ## Update, shut down, restore
 
-- **Update** (`PUT /api/v1/deployments/{id}`) resizes topology, upgrades the stack version, or reconfigures resources.
-  Send the full intended plan for the resources being changed.
-- **Shut down** (`POST /api/v1/deployments/{id}/_shutdown`) stops all resources; data is retained per snapshot policy.
-  Optional `skip_snapshot` and (admin-only) `hide` query parameters apply.
-- **Restore** (`POST /api/v1/deployments/{id}/_restore`) brings a shut-down deployment back; `restore_snapshot` controls
-  whether a snapshot is restored for eligible resources.
+- **Update** (`PUT cloud:/api/v1/deployments/{id}`) resizes topology, upgrades the stack version, or reconfigures
+  resources. Send the full intended plan for the resources being changed.
+- **Shut down** (`POST cloud:/api/v1/deployments/{id}/_shutdown`) stops all resources; data is retained per snapshot
+  policy. Optional `skip_snapshot` and (admin-only) `hide` query parameters apply.
+- **Restore** (`POST cloud:/api/v1/deployments/{id}/_restore`) brings a shut-down deployment back; `restore_snapshot`
+  controls whether a snapshot is restored for eligible resources.
 
 ## Traffic-filter rulesets (hosted)
 

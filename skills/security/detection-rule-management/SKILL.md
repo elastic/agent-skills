@@ -5,18 +5,18 @@ description: >
   for false positives, exceptions, new coverage, noisy rules, or rule management via
   Kibana API.
 compatibility: >
-  Requires Node.js 22+, network access to Kibana and Elasticsearch. Environment variables:
-  KIBANA_URL plus KIBANA_API_KEY or KIBANA_USERNAME/KIBANA_PASSWORD; ELASTICSEARCH_URL
-  or ELASTICSEARCH_CLOUD_ID plus ELASTICSEARCH_API_KEY or ELASTICSEARCH_USERNAME/ELASTICSEARCH_PASSWORD.
+  Requires the `elastic` CLI configured for the target cluster. The GitHub rule fetch
+  needs Node.js 22+.
 metadata:
   author: elastic
-  version: 0.1.0
+  version: 0.3.0
 ---
 
 # Detection Rule Management
 
 Create new detection rules for emerging threats and coverage gaps, and tune existing rules to reduce false positives.
-All operations use the Kibana Detection Engine API via `rule-manager.js`.
+Rule and exception operations go through the `elastic` CLI (`elastic kb security-detections-api`,
+`security-exceptions-api` and `security-endpoint-exceptions-api`).
 
 ## Execution rules
 
@@ -27,48 +27,59 @@ All operations use the Kibana Detection Engine API via `rule-manager.js`.
 
 ## Prerequisites
 
-Install dependencies before first use from the `skills/security` directory:
+Everything runs through the [`elastic` CLI](https://github.com/elastic/cli#configuration). Check it points at the
+intended cluster with `elastic status`. The CLI has no space option. To work in a Kibana space other than default, use a
+context whose Kibana URL ends in `/s/<space_id>`.
 
-```bash
-cd skills/security && npm install
-```
+Paths in this skill (`scripts/`, `references/`) are relative to the skill's directory. Run the `node scripts/...`
+command from there. It needs Node.js 22+. `fetch-endpoint-rule-from-github.js` works without `GITHUB_TOKEN`, but set it
+if you can: without a token the script walks the repo through the unauthenticated GitHub API, which can take over two
+minutes.
 
-Set the required environment variables (or add them to a `.env` file in the workspace root):
+Array flags take a JSON array (`'["a","b"]'`). A plain string becomes a one-item array. The inline JSON examples use
+POSIX shell quoting. In other shells, put the request body in a JSON file and pass `--input-file <path>` instead of the
+flags.
 
-```bash
-export ELASTICSEARCH_URL="https://your-cluster.es.cloud.example.com:443"
-export ELASTICSEARCH_API_KEY="your-api-key"
-export KIBANA_URL="https://your-cluster.kb.cloud.example.com:443"
-export KIBANA_API_KEY="your-kibana-api-key"
-```
+Delete commands need `--yes` when the CLI runs without a terminal, which is how agents run it. Without `--yes` they fail
+with `Pass --yes to confirm this destructive action.` Only add `--yes` after the user has confirmed the delete.
 
 ## Common multi-step workflows
 
-| Task                                | Tools to call (in order)                                                                                |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **Tune noisy SIEM rule**            | `rule_manager` find/noisy-rules → `run_query` (investigate FPs) → `rule_manager` patch or add-exception |
-| **Add endpoint behavior exception** | `fetch_endpoint_rule` (get rule definition from GitHub) → `add_endpoint_exception` (scoped to rule.id)  |
-| **Create new detection rule**       | `run_query` (test query against data) → `rule_manager` create                                           |
-| **Investigate rule alert volume**   | `rule_manager` get → `run_query` (query alerts index)                                                   |
+| Task                                | Commands (in order)                                                                                      |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Tune noisy SIEM rule**            | noisy rules query → `find-rules` → `elastic es esql query` (investigate FPs) → `patch-rule` or exception |
+| **Add endpoint behavior exception** | `node scripts/fetch-endpoint-rule-from-github.js` → `create-endpoint-list-item` (scoped to `rule.id`)    |
+| **Create new detection rule**       | `elastic es esql query` or `elastic es eql search` (test against data) → `create-rule`                   |
+| **Investigate rule alert volume**   | `read-rule` → `elastic es esql query` (query the alerts index)                                           |
 
 For endpoint behavior rules, always fetch the rule definition first to understand query logic and existing exclusions
-before adding an exception. For SIEM rules, always investigate alert patterns with `run_query` before tuning.
-
-**Critical:** For endpoint behavior rules, always use `fetch_endpoint_rule` (not `shell` or direct script calls) to get
-the rule definition, then use `add_endpoint_exception` to add the exception. These are dedicated tools — do not invoke
-the underlying scripts manually.
+before adding an exception. For SIEM rules, always investigate alert patterns before tuning.
 
 ## Workflow: Tune a rule for false positives
 
 ### Steps 1–2: Identify noisy rules and analyze false positives
 
-Find noisy rules with `noisy-rules` or `find`, then get the rule definition and investigate alerts:
+Find the noisiest rules by alert volume over the last 7 days (top 20, with each rule's UUID, severity and number of
+distinct agents):
 
 ```bash
-node skills/security/detection-rule-management/scripts/rule-manager.js noisy-rules --days 7 --top 20
-node skills/security/detection-rule-management/scripts/rule-manager.js find --filter "alert.attributes.name:*Suspicious*" --brief
-node skills/security/detection-rule-management/scripts/rule-manager.js get --id <rule_uuid>
-node skills/security/alert-triage/scripts/run-query.js "kibana.alert.rule.name:\"<rule_name>\"" --index ".alerts-security.alerts-*" --days 7 --full
+elastic es search --index '.alerts-security.alerts-*' --size 0 \
+  --query '{"range":{"@timestamp":{"gte":"now-7d"}}}' \
+  --aggregations '{"by_rule":{"terms":{"field":"kibana.alert.rule.name","size":20},"aggs":{
+    "rule_id":{"terms":{"field":"kibana.alert.rule.uuid","size":1}},
+    "severity":{"terms":{"field":"kibana.alert.severity","size":1}},
+    "unique_agents":{"cardinality":{"field":"agent.id"}}}}}'
+```
+
+Report each `by_rule` bucket's `key` (rule name), `doc_count` (alert count), `rule_id` and `severity` (first bucket key)
+and `unique_agents.value`. Then find the rule, get its definition and look at its recent alerts:
+
+```bash
+elastic kb security-detections-api find-rules --filter 'alert.attributes.name:*Suspicious*' --per-page 20
+elastic kb security-detections-api read-rule --id <rule_uuid>
+elastic es esql query --format tsv --query 'FROM .alerts-security.alerts-*
+  | WHERE kibana.alert.rule.name == "<rule_name>" AND @timestamp >= NOW() - 7 days
+  | SORT @timestamp DESC | LIMIT 100'
 ```
 
 Look for patterns: same process/user/host → exception candidate; broad pattern → tighten query; legitimate software →
@@ -94,28 +105,35 @@ exception; too broad → rewrite or adjust threshold.
 
 ### Steps 4–5: Apply tuning, verify, and document
 
-**Add exception** (single/multi-condition, wildcard via `matches`):
+**Add exception** to the rule's default exception list (created if it doesn't exist yet). Each entry has a `field`,
+`type` and `operator`; see [Exception entry format](#exception-entry-format):
 
 ```bash
-node skills/security/detection-rule-management/scripts/rule-manager.js add-exception \
-  --rule-uuid <rule_uuid> \
-  --entries "process.executable:is:C:\\Program Files\\SCCM\\CcmExec.exe" "process.parent.name:is:CcmExec.exe" \
-  --name "Exclude SCCM" --comment "FP: SCCM deployment" --tags "tuning:fp" "source:soc" --yes
+elastic kb security-exceptions-api create-rule-exception-list-items --id <rule_uuid> --items '[{
+  "type": "simple", "name": "Exclude SCCM", "description": "FP: SCCM deployment",
+  "tags": ["tuning:fp", "source:soc"], "comments": [{"comment": "FP: SCCM deployment"}],
+  "entries": [
+    {"field": "process.executable", "type": "match", "operator": "included", "value": "C:\\Program Files\\SCCM\\CcmExec.exe"},
+    {"field": "process.parent.name", "type": "match", "operator": "included", "value": "CcmExec.exe"}
+  ]}]'
 ```
 
-**Patch query, threshold, severity, or disable:**
+**Patch query, threshold, severity, or disable.** `patch-rule` takes the rule `id` and only the fields to change:
 
 ```bash
-node skills/security/detection-rule-management/scripts/rule-manager.js patch --id <rule_uuid> --query "process.name:powershell.exe AND NOT process.parent.name:CcmExec.exe" --yes
-node skills/security/detection-rule-management/scripts/rule-manager.js patch --id <rule_uuid> --max-signals 50 --yes
-node skills/security/detection-rule-management/scripts/rule-manager.js patch --id <rule_uuid> --severity low --risk-score 21 --yes
-node skills/security/detection-rule-management/scripts/rule-manager.js disable --id <rule_uuid> --yes
+elastic kb security-detections-api patch-rule --body '{"id":"<rule_uuid>","query":"process.name:powershell.exe AND NOT process.parent.name:CcmExec.exe"}'
+elastic kb security-detections-api patch-rule --body '{"id":"<rule_uuid>","max_signals":50}'
+elastic kb security-detections-api patch-rule --body '{"id":"<rule_uuid>","severity":"low","risk_score":21}'
+elastic kb security-detections-api patch-rule --body '{"id":"<rule_uuid>","enabled":false}'
 ```
 
-Write operations (`patch`, `enable`, `disable`, `delete`, `add-exception`, `bulk-action`) prompt for confirmation by
-default. Pass `--yes` to skip the prompt (required when called by an agent).
+Test a new query against data before patching it in (see Step 3 below).
 
-Verify with `rule-manager.js get --id <rule_uuid>`. Update triage cases via the `case-management` skill.
+Confirm with the user before any write: creating, patching, enabling, disabling or deleting a rule, or adding an
+exception.
+
+Verify with `elastic kb security-detections-api read-rule --id <rule_uuid>`. Update triage cases with the
+**security-case-management** skill.
 
 ---
 
@@ -126,34 +144,39 @@ Verify with `rule-manager.js get --id <rule_uuid>`. Update triage cases via the 
 Specify MITRE ATT&CK technique(s), required data sources (Endpoint, Network, Cloud), and malicious vs legitimate
 behavior. Common indexes: `logs-endpoint.events.process-*`, `logs-endpoint.events.network-*`,
 `.alerts-security.alerts-*`, `logs-windows.*`, `logs-aws.*`. Key fields: `process.name`, `process.command_line`,
-`process.parent.name`, `destination.ip`, `winlog.event_id`, `event.action`. Verify data with `run-query.js`:
+`process.parent.name`, `destination.ip`, `winlog.event_id`, `event.action`. Check the data exists:
 
 ```bash
-node skills/security/alert-triage/scripts/run-query.js "process.name:certutil.exe" --index "logs-endpoint.events.process-*" --days 30 --size 5
+elastic es esql query --format tsv --query 'FROM logs-endpoint.events.process-*
+  | WHERE process.name == "certutil.exe" AND @timestamp >= NOW() - 30 days
+  | LIMIT 5'
 ```
 
 ### Step 3: Write and test the query
 
 Rule types: `query` (KQL field matching), `eql` (event sequences), `esql` (aggregations), `threshold` (volume-based),
-`threat_match` (IOC correlation), `new_terms` (first-seen). Test against Elasticsearch before creating:
+`threat_match` (IOC correlation), `new_terms` (first-seen). Before creating the rule, check the logic matches real
+events. Write the same conditions in ES|QL (`LIKE` takes `*` wildcards like KQL does):
 
 ```bash
-node skills/security/alert-triage/scripts/run-query.js "process.name:certutil.exe AND process.command_line:(*urlcache* OR *decode*)" \
-  --index "logs-endpoint.events.process-*" --days 30
+elastic es esql query --format tsv --query 'FROM logs-endpoint.events.process-*
+  | WHERE process.name == "certutil.exe"
+    AND (process.command_line LIKE "*urlcache*" OR process.command_line LIKE "*decode*")
+    AND @timestamp >= NOW() - 30 days
+  | LIMIT 20'
 ```
 
-For EQL, use `--query-file` to avoid shell escaping issues.
-
-**Validate query syntax before creating or patching a rule.** The `validate-query` command catches common errors locally
-— escaped backslashes, mismatched parentheses, unbalanced quotes, and duplicate boolean operators:
+**Run the rule's own query before creating or patching a rule.** `create-rule` and `patch-rule` don't check query
+syntax, so a broken query only fails when the rule runs. Elasticsearch rejects an invalid query with a 400 error. For
+`esql` rules, run the query with `elastic es esql query` as above. For `eql` rules, run it against the rule's indices:
 
 ```bash
-node skills/security/detection-rule-management/scripts/rule-manager.js validate-query \
-  --query "process.name:taskkill.exe AND process.command_line:(*chrome.exe* OR *msedge.exe*)" --language kuery
+elastic es eql search --index 'logs-endpoint.events.*' --size 1 \
+  --query 'sequence by host.id [process where process.name == "certutil.exe"] [network where true]'
 ```
 
-The `create` and `patch` commands also run validation automatically and reject invalid queries. Pass `--skip-validation`
-only if you are certain the query is correct despite triggering a check.
+Elasticsearch has no endpoint that parses KQL. For `query` rules, test the logic as ES|QL as above, and check the KQL
+for the mistakes below.
 
 Common KQL syntax mistakes:
 
@@ -164,26 +187,31 @@ Common KQL syntax mistakes:
 
 ### Step 4: Create the rule
 
+Create rules disabled, then enable them with `patch-rule` once the user has reviewed them:
+
 ```bash
-node skills/security/detection-rule-management/scripts/rule-manager.js create \
-  --name "Certutil URL Download or Decode" \
-  --description "Detects certutil.exe used to download files or decode Base64 payloads, a common LOLBin technique." \
-  --type query \
-  --query "process.name:certutil.exe AND process.command_line:(*urlcache* OR *decode*)" \
-  --index "logs-endpoint.events.process-*" \
-  --severity medium --risk-score 47 \
-  --tags "OS:Windows" "Tactic:Defense Evasion" "Tactic:Command and Control" \
-  --false-positives "IT administrators using certutil for legitimate certificate operations" \
-  --references "https://attack.mitre.org/techniques/T1140/" \
-  --interval 5m --disabled
+elastic kb security-detections-api create-rule --body '{
+  "name": "Certutil URL Download or Decode",
+  "description": "Detects certutil.exe used to download files or decode Base64 payloads, a common LOLBin technique.",
+  "type": "query", "language": "kuery",
+  "query": "process.name:certutil.exe AND process.command_line:(*urlcache* OR *decode*)",
+  "index": ["logs-endpoint.events.process-*"],
+  "severity": "medium", "risk_score": 47,
+  "tags": ["OS:Windows", "Tactic:Defense Evasion", "Tactic:Command and Control"],
+  "false_positives": ["IT administrators using certutil for legitimate certificate operations"],
+  "references": ["https://attack.mitre.org/techniques/T1140/"],
+  "interval": "5m", "enabled": false
+}'
 ```
 
-For complex rules (EQL sequences, MITRE mappings, alert suppression), use `create --from-file rule_definition.json` and
-`--threat-file`. See [references/detection-api-reference.md](references/detection-api-reference.md) for schema.
+For complex rules (EQL sequences, MITRE mappings in `threat`, alert suppression), put the full rule definition in a JSON
+file and pass `--input-file rule_definition.json`. See
+[references/detection-api-reference.md](references/detection-api-reference.md) for the schema.
 
 ### Step 5: Monitor and iterate
 
-Monitor alert volume with `noisy-rules --days 3 --top 10` and tune false positives as needed.
+Monitor alert volume with the noisy rules query from Steps 1–2 (for example `now-3d`, top 10) and tune false positives
+as needed.
 
 ---
 
@@ -196,8 +224,10 @@ live in **Security → Exceptions → Endpoint Security Exception List**, not un
 rule (`rule.id` or `rule.name`). Use full paths over process names. Run the mandatory entity cross-check (Step 4b)
 before any exception. Simulate impact (Step 5b) and aim for ≥60% noise reduction.
 
-**Scripts:** `fetch-endpoint-rule-from-github.js` (get rule TOML by id), `add-endpoint-exception.js` (add to Endpoint
-Exception List; rule.id/rule.name required), `check-exclusion-best-practices.js`.
+**Tools:** `node scripts/fetch-endpoint-rule-from-github.js` (get rule TOML by id),
+`elastic kb security-endpoint-exceptions-api create-endpoint-list-item` (add to the Endpoint Exception List; `rule.id`
+or `rule.name` entry required), and the Checklist section of
+[references/endpoint-rule-exclusion-best-practices.md](references/endpoint-rule-exclusion-best-practices.md).
 
 For the full step-by-step workflow (Steps 1–6), queries, and simulation templates, see
 [references/endpoint-behavior-tuning-workflow.md](references/endpoint-behavior-tuning-workflow.md). For exclusion best
@@ -208,43 +238,75 @@ practices, see
 
 ## Tool reference
 
-### rule-manager.js
+### `elastic` CLI commands
 
-All commands are run from the workspace root. All output is JSON unless noted.
+| Task                         | Command                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------- |
+| Find rules (KQL filter)      | `elastic kb security-detections-api find-rules --filter '<kql>'`                  |
+| Get a rule                   | `elastic kb security-detections-api read-rule --id <uuid>` or `--rule-id <id>`    |
+| Create a rule                | `elastic kb security-detections-api create-rule --body '<json>'`                  |
+| Patch, enable or disable     | `elastic kb security-detections-api patch-rule --body '{"id":"<uuid>",...}'`      |
+| Delete a rule                | `elastic kb security-detections-api delete-rule --id <uuid> --yes`                |
+| Export rules as NDJSON       | `elastic kb security-detections-api export-rules --body '{"objects":[...]}'`      |
+| Bulk edit (tags, index, ...) | `elastic kb security-detections-api perform-rules-bulk-action --action edit`      |
+| Add a rule exception         | `elastic kb security-exceptions-api create-rule-exception-list-items`             |
+| List exception items         | See [Listing exception items](#listing-exception-items)                           |
+| Get one exception item       | `elastic kb security-exceptions-api read-exception-list-item --item-id <item_id>` |
+| Create a shared list         | `elastic kb security-exceptions-api create-shared-exception-list`                 |
+| Add an endpoint exception    | `elastic kb security-endpoint-exceptions-api create-endpoint-list-item`           |
+| Remove an endpoint exception | `elastic kb security-endpoint-exceptions-api delete-endpoint-list-item --yes`     |
 
-| Command              | Description                                   |
-| -------------------- | --------------------------------------------- |
-| `find`               | Search/list rules with optional KQL filter    |
-| `get`                | Get a rule by `--id` or `--rule-id`           |
-| `create`             | Create a rule (inline flags or `--from-file`) |
-| `patch`              | Patch specific fields on a rule               |
-| `enable`             | Enable a rule                                 |
-| `disable`            | Disable a rule                                |
-| `delete`             | Delete a rule                                 |
-| `export`             | Export rules as NDJSON                        |
-| `bulk-action`        | Bulk enable/disable/delete/duplicate/edit     |
-| `add-exception`      | Add an exception item to a rule               |
-| `list-exceptions`    | List items on an exception list               |
-| `create-shared-list` | Create a shared exception list                |
-| `noisy-rules`        | Find noisiest rules by alert volume           |
-| `validate-query`     | Check query syntax before create/patch        |
+`perform-rules-bulk-action` only accepts `--action edit` in the current CLI release. To enable, disable or delete
+several rules, run `patch-rule` or `delete-rule` once per rule.
 
-**Endpoint behavior tuning:** `fetch-endpoint-rule-from-github.js` (get rule TOML by id), `add-endpoint-exception.js`
-(add to Endpoint Exception List; rule.id/rule.name required), `check-exclusion-best-practices.js`.
+### Listing exception items
+
+`find-exception-list-items --list-id` returns no items in the current CLI release (0.7.0), because the CLI sends the
+list ID as a JSON array string. Pass the list ID as a plain string on stdin and skip input validation instead. A rule's
+default list ID is the `list_id` in `exceptions_list` from `read-rule`, or in the response from
+`create-rule-exception-list-items`:
+
+```bash
+echo '{"list_id":"<list_id>","namespace_type":"single"}' \
+  | elastic kb security-exceptions-api find-exception-list-items --input-file /dev/stdin --no-validate
+```
+
+For endpoint exceptions, use `"list_id":"endpoint_list","namespace_type":"agnostic"`.
+
+### Scripts
+
+| Script                                       | Purpose                                         |
+| -------------------------------------------- | ----------------------------------------------- |
+| `scripts/fetch-endpoint-rule-from-github.js` | Get an endpoint behavior rule's TOML by rule id |
 
 ### Exception entry format
 
-Pass entries as `field:operator:value`. Operators: `is`, `is_not`, `is_one_of`, `is_not_one_of`, `exists`,
-`does_not_exist`, `matches`, `does_not_match`. Example: `process.name:is:svchost.exe`,
-`file.path:matches:C:\\Program Files\\*`.
+Each entry is a JSON object with `field`, `type`, `operator` (`included` or `excluded`) and usually `value`:
+
+| Meaning          | `type`      | `operator` | `value`          |
+| ---------------- | ----------- | ---------- | ---------------- |
+| `is`             | `match`     | `included` | string           |
+| `is not`         | `match`     | `excluded` | string           |
+| `is one of`      | `match_any` | `included` | array of strings |
+| `is not one of`  | `match_any` | `excluded` | array of strings |
+| `exists`         | `exists`    | `included` | —                |
+| `does not exist` | `exists`    | `excluded` | —                |
+| `matches`        | `wildcard`  | `included` | string with `*`  |
+| `does not match` | `wildcard`  | `excluded` | string with `*`  |
+
+Example: `{"field":"file.path","type":"wildcard","operator":"included","value":"C:\\Program Files\\*"}`. Inside JSON,
+write each Windows backslash as `\\`.
+
+Rule exception items accept `comments` (`[{"comment":"..."}]`). Endpoint exception items reject them with a 400, so put
+the reason in `--description` instead.
 
 ## Additional resources
 
 - For full API schema details, see [references/detection-api-reference.md](references/detection-api-reference.md)
 - For **endpoint behavior** tuning: [references/endpoint-exceptions-guide.md](references/endpoint-exceptions-guide.md),
   [references/endpoint-rule-exclusion-best-practices.md](references/endpoint-rule-exclusion-best-practices.md)
-- For alert investigation during tuning, use the `alert-triage` skill
-- For documenting tuning actions in cases, use the `case-management` skill
+- For alert investigation during tuning, use the **security-alert-triage** skill
+- For documenting tuning actions in cases, use the **security-case-management** skill
 
 ## Examples
 
@@ -269,18 +331,8 @@ Pass entries as `field:operator:value`. Operators: `is`, `is_not`, `is_one_of`, 
 
 ## Production use
 
-- All write operations (`create`, `patch`, `enable`, `disable`, `delete`, `add-exception`, `bulk-action`,
-  `add-endpoint-exception`) prompt for confirmation. Pass `--yes` or `-y` to skip when called by an agent.
+- Confirm with the user before every write: creating, patching, enabling, disabling or deleting rules, and adding or
+  removing exceptions. The CLI doesn't ask for confirmation on any write except deletes, and those fail without `--yes`.
 - **Endpoint exceptions suppress detections globally.** Always scope exceptions to a specific rule using `rule.id` or
   `rule.name` in the entries. A broad, unscoped exception can silently reduce detection coverage.
-- Verify environment variables point to the intended cluster before running any script.
-- Use `--dry-run` with `bulk-action` to preview impact before executing bulk changes.
-
-## Environment variables
-
-| Variable                | Required | Description                                     |
-| ----------------------- | -------- | ----------------------------------------------- |
-| `ELASTICSEARCH_URL`     | Yes      | Elasticsearch URL (for noisy-rules aggregation) |
-| `ELASTICSEARCH_API_KEY` | Yes      | Elasticsearch API key                           |
-| `KIBANA_URL`            | Yes      | Kibana URL (for rules API)                      |
-| `KIBANA_API_KEY`        | Yes      | Kibana API key                                  |
+- Run `elastic status` to check the CLI context points to the intended cluster before running anything.

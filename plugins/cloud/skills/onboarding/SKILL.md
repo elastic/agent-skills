@@ -13,7 +13,7 @@ compatibility: >
   Targets the Elastic Cloud control plane; not applicable to self-managed clusters.
 metadata:
   author: elastic
-  version: 0.3.0
+  version: 0.3.1
   universal: true
 ---
 
@@ -23,10 +23,70 @@ Stand up access to an Elastic Cloud organization end to end: configure the `elas
 plane, then manage identity and access — invite users, assign predefined or custom roles to Serverless projects, and
 manage Cloud API keys. For creating and operating projects and deployments, use the **cloud-provisioning** skill.
 
+<!-- begin-partial: cloud-preamble -->
+
 ## Environment Configuration
 
-This skill configures the `elastic` CLI itself, so its setup lives here rather than being assumed. If the
-[`elastic` CLI](https://github.com/elastic/cli#configuration) is not installed, tell the user what it is needed for.
+This skill operates the Elastic Cloud control plane through one of two interfaces:
+
+- **`elastic` CLI:** works with all of Elastic Cloud.
+- **mcp.elastic.co:** a remote MCP server, accessible at `https://mcp.elastic.co/mcp`. It works with Elastic Cloud
+  Serverless projects only.
+
+**Choose the interface.** Use the first rule that applies:
+
+1. The user explicitly states the interface (CLI or MCP): use that one.
+2. The `elastic` CLI is installed: use the CLI.
+3. The mcp.elastic.co tools are available: use mcp.elastic.co, unless the user has said the task involves Elastic Cloud
+   Hosted deployments. Do not ask whether the user works with Serverless before trying: `Gap:` rows in the MCP
+   operations reference mark what mcp.elastic.co cannot reach.
+4. Neither is available, or mcp.elastic.co is the only one available and cannot reach what the user is working with:
+   stop and tell the user the task needs an interface that can. Ask the user whether they have existing Elastic Cloud
+   deployments or projects they want to work with. If they don't and it's a new usage of Elastic, recommend
+   mcp.elastic.co. Otherwise, recommend mcp.elastic.co for Elastic Cloud Serverless projects, and the CLI for Elastic
+   Cloud Hosted deployments. Ask which the user has when it is unclear. Offer to set up the recommended interface,
+   either by following the
+   [CLI installation instructions](https://www.elastic.co/docs/reference/elastic-cli/cli/installation.md) or by
+   connecting the MCP server, and continue once the user agrees and the interface works.
+
+Stay with the chosen interface for the whole task so every operation reaches the same destination. Do not guess
+credentials, bypass the interface to call the HTTP API directly, or attempt other workarounds.
+
+**Authenticate the CLI.** With the `elastic` CLI, control-plane operations authenticate against the Elastic Cloud API
+(organization scope), not a single stack deployment. The CLI reads this from its active context, which stores an Elastic
+Cloud API key in the OS keychain. If a control-plane call fails with an authentication error, the context is missing or
+lacks a Cloud API key. Instruct the user to add one, and **never** ask the user to paste an API key into the chat:
+
+> "Configure an Elastic Cloud context for the `elastic` CLI, then re-run. Generate an Organization-level key at
+> [Elastic Cloud API keys](https://cloud.elastic.co/account/keys) and register it without echoing the secret in chat."
+
+**Translate operations.** This skill references control-plane operations in HTTP-shorthand form with the `cloud:` prefix
+(e.g., `GET cloud:/api/v1/organizations`, `POST cloud:/api/v1/serverless/projects/elasticsearch`). Look up each
+shorthand in the reference for the interface in use, and run it through that interface, replacing each `<placeholder>`
+with the value the process calls for.
+
+- **`elastic` CLI:** the [CLI operations](references/cli-operations.md) reference maps each shorthand to the equivalent
+  `elastic cloud` command. Check the command's `--help` before adding flags a row doesn't show.
+- **mcp.elastic.co:** the [MCP operations](references/mcp-operations.md) reference maps each shorthand to the equivalent
+  tool call.
+  - `cloud:` rows use the `control-plane` target, which takes no `project_id`.
+  - For rows that target a project, call `list_projects` first and pass the chosen project's `id` as `<project-id>`. Ask
+    the user when several projects could apply, and skip any marked `restricted`. When no listed project is the one the
+    user is working with, mcp.elastic.co cannot reach it: apply rule 4 instead of continuing.
+  - `arguments` mirrors the REST request as `path`, `query`, and `body`.
+  - Call `describe_tool` before adding arguments a row doesn't show, and `discover_tool` to find the `api` for an
+    operation the table doesn't list.
+
+For both interfaces, a row whose cell starts with `Gap:` cannot run through that interface. Check whether the other
+interface's reference has an invocation for the operation. If so, tell the user the operation needs the other interface,
+and offer to set it up when it is not available. Switch to it for the rest of the task only after the user agrees and
+confirms it reaches the same organization.
+
+Discover the organization ID from `GET cloud:/api/v1/organizations`; do not ask the user for it.
+
+<!-- end-partial: cloud-preamble -->
+
+This skill configures the `elastic` CLI itself. Guide the user through setup before running Cloud operations.
 
 Cloud control-plane access is authenticated by an **Elastic Cloud API key** (organization scope), stored in a CLI
 **context**. Register it without ever having the user paste the secret into the chat:
@@ -40,11 +100,6 @@ Cloud control-plane access is authenticated by an **Elastic Cloud API key** (org
 - Add the key to a context (the secret is stored in the OS keychain, not echoed):
   `elastic config context add cloud --cloud-url https://api.elastic-cloud.com --cloud-api-key <KEY>`, then make it
   active with `elastic config current-context set cloud`.
-
-Do not guess credentials, bypass the CLI to call the HTTP API directly, or ask the user to reveal the key. This skill
-references control-plane operations in HTTP-shorthand form with the `cloud:` prefix (for example,
-`GET cloud:/api/v1/organizations`); the [Operations](#operations) table maps each to the equivalent `elastic cloud`
-command.
 
 For detailed API schemas (role assignments, Cloud API keys, custom roles), see
 [references/api-reference.md](references/api-reference.md). For Elasticsearch-level role management beyond Cloud roles
@@ -202,23 +257,3 @@ member's ID, email, and roles.
   revoke and recreate to change roles.
 - For creating and operating projects, traffic filters, and deployments, see **cloud-provisioning**; for ES-level role
   management see **elasticsearch-authz**.
-
-## Operations
-
-| HTTP API (shorthand)                                               | `elastic` CLI command                                                                                     |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `GET cloud:/api/v1/organizations`                                  | `elastic cloud orgs list-organizations`                                                                   |
-| `GET cloud:/api/v1/serverless/regions`                             | `elastic cloud serverless regions list-regions`                                                           |
-| `GET cloud:/api/v1/organizations/{org_id}/members`                 | `elastic cloud orgs list-organization-members --organization-id <org_id>`                                 |
-| `POST cloud:/api/v1/organizations/{org_id}/invitations`            | `elastic cloud orgs create-organization-invitations --organization-id <org_id> --input-file <json>`       |
-| `GET cloud:/api/v1/organizations/{org_id}/invitations`             | `elastic cloud orgs list-organization-invitations --organization-id <org_id>`                             |
-| `DELETE cloud:/api/v1/organizations/{org_id}/invitations/{tokens}` | `elastic cloud orgs delete-organization-invitations --organization-id <org_id> --invitation-tokens <csv>` |
-| `DELETE cloud:/api/v1/organizations/{org_id}/members/{user_ids}`   | `elastic cloud orgs delete-organization-memberships --organization-id <org_id> --user-ids <csv>`          |
-| `POST cloud:/api/v1/users/{user_id}/role_assignments`              | `elastic cloud users add-role-assignments --user-id <user_id> --input-file <json>`                        |
-| `DELETE cloud:/api/v1/users/{user_id}/role_assignments`            | `elastic cloud users remove-role-assignments --user-id <user_id> --input-file <json>`                     |
-| `POST cloud:/api/v1/users/auth/keys`                               | `elastic cloud auth create-api-key --input-file <json>`                                                   |
-| `GET cloud:/api/v1/users/auth/keys`                                | `elastic cloud auth get-api-keys`                                                                         |
-| `DELETE cloud:/api/v1/users/auth/keys`                             | `elastic cloud auth delete-api-keys --input-file <json>`                                                  |
-| `PUT /_security/role/{name}`                                       | `elastic es security put-role --name <name> --input-file <json>`                                          |
-| `GET /_security/role`                                              | `elastic es security get-role`                                                                            |
-| `DELETE /_security/role/{name}`                                    | `elastic es security delete-role --name <name>`                                                           |

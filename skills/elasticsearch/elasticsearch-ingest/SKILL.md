@@ -8,7 +8,7 @@ description: >
   pipelines, Beats, Elastic Agent, continuous ingestion, or index-to-index reindex.
 metadata:
   author: elastic
-  version: 0.2.0
+  version: 0.2.1
   universal: true
 compatibility: Elasticsearch 8.x or 9.x, self-managed, Elastic Cloud Hosted, or Elastic
   Cloud Serverless; uses the bulk API available on all deployment types. Requires
@@ -28,14 +28,51 @@ specific access patterns belongs to the elasticsearch-index-design skill.
 
 ## Environment Configuration
 
-This skill executes Elasticsearch operations through the `elastic` CLI. If the
-[`elastic` CLI](https://github.com/elastic/cli#configuration) is not installed, tell the user what it is needed for. Do
-not guess credentials, call the HTTP API directly, or attempt other workarounds.
+This skill executes Elasticsearch operations through one of two interfaces:
 
-This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`, `GET /{index}/_mapping`,
-`GET /{index}/_settings/index.mode`, `POST /_query`). The [Operations](#operations) table at the end of this document
-maps each shorthand to the equivalent `elastic` CLI command — always use the CLI rather than calling the HTTP API
-directly.
+- **`elastic` CLI:** works with on-prem clusters, Elastic Cloud Hosted deployments, and Elastic Cloud Serverless
+  projects.
+- **mcp.elastic.co:** a remote MCP server, accessible at `https://mcp.elastic.co/mcp`. It works with Elastic Cloud
+  Serverless projects only.
+
+**Choose the interface.** Use the first rule that applies:
+
+1. The user explicitly states the interface (CLI or MCP): use that one.
+2. The `elastic` CLI is installed: use the CLI.
+3. The mcp.elastic.co tools are available: use mcp.elastic.co, unless the user has said they are working with an on-prem
+   cluster or an Elastic Cloud Hosted deployment. Do not ask whether the cluster is Serverless before trying:
+   `list_projects` shows what projects mcp.elastic.co can reach.
+4. Neither is available, or mcp.elastic.co is the only one available and cannot reach the user's cluster: stop and tell
+   the user the task needs an interface that can. Ask the user whether they have an existing cluster they want to work
+   with. If they don't and it's a new usage of Elastic, recommend mcp.elastic.co. Otherwise, recommend mcp.elastic.co
+   for Elastic Cloud Serverless, and the CLI for on-prem clusters or Elastic Cloud Hosted deployments. Ask which the
+   user has when it is unclear. Offer to set up the recommended interface, either by following the
+   [CLI installation instructions](https://www.elastic.co/docs/reference/elastic-cli/cli/installation.md) or by
+   connecting the MCP server, and continue once the user agrees and the interface works.
+
+Stay with the chosen interface for the whole task so every operation reaches the same destination. Do not guess
+credentials, call the HTTP API directly, or attempt other workarounds.
+
+**Translate operations.** This skill references operations in HTTP-shorthand form (e.g., `GET /`, `GET /_cat/indices`,
+`GET /{index}/_mapping`, `GET /{index}/_settings/index.mode`, `POST /_query`). Look up each shorthand in the reference
+for the interface in use, and run it through that interface, replacing each `<placeholder>` with the value the process
+calls for.
+
+- **`elastic` CLI:** the [CLI operations](references/cli-operations.md) reference maps each shorthand to the equivalent
+  `elastic` CLI command. Check the command's `--help` before adding flags a row doesn't show.
+- **mcp.elastic.co:** the [MCP operations](references/mcp-operations.md) reference maps each shorthand to the equivalent
+  tool call.
+  - Call `list_projects` first and pass the chosen project's `id` as `<project-id>`. Ask the user when several projects
+    could apply, and skip any marked `restricted`. When no listed project is the one the user is working with,
+    mcp.elastic.co cannot reach their cluster: apply rule 4 instead of continuing.
+  - `arguments` mirrors the REST request as `path`, `query`, and `body`.
+  - Call `describe_tool` before adding arguments a row doesn't show, and `discover_tool` to find the `api` for an
+    operation the table doesn't list.
+
+For both interfaces, a row whose cell starts with `Gap:` cannot run through that interface. Check whether the other
+interface's reference has an invocation for the operation. If so, tell the user the operation needs the other interface,
+and offer to set it up when it is not available. Switch to it for the rest of the task only after the user agrees and
+confirms it reaches the same cluster or project.
 
 <!-- end-partial: preamble -->
 
@@ -56,10 +93,10 @@ directly.
   [`format`](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/date.md), and empty CSV cells, which
   arrive as `""` (that reads as `false` in a boolean field). Send blanks as `null` or omit the field.
 - **Let the CLI's bulk-ingest helper parse CSV, JSON arrays, and documents-only NDJSON.** The `POST /{index}/_bulk`
-  helper in Operations splits arrays per element, batches by bytes (5 MB default), sends batches in parallel, and
-  retries batches that fail outright. For CSV it turns `true`/`false` into booleans and every numeric-looking cell into
-  a number, which strips leading zeros from ZIP codes and padded IDs whatever the mapping says. Convert such files to
-  NDJSON yourself with those columns kept as strings, then load that.
+  helper splits arrays per element, batches by bytes (5 MB default), sends batches in parallel, and retries batches that
+  fail outright. For CSV it turns `true`/`false` into booleans and every numeric-looking cell into a number, which
+  strips leading zeros from ZIP codes and padded IDs whatever the mapping says. Convert such files to NDJSON yourself
+  with those columns kept as strings, then load that.
 - **Send a pre-formed bulk body through `POST /_bulk`, not the helper.** The helper prefixes every line with an `index`
   action, so a file that already alternates action and source lines would index its action lines as documents. The CLI
   takes the body as a JSON file shaped `{"operations": [action, source, …]}` rather than raw NDJSON; keep each request
@@ -94,16 +131,3 @@ directly.
   helper would double-wrap it.
 - "The index exists but `age` is `text`; delete it now?" — not without explicit confirmation; offer a new index loaded
   from the same file instead.
-
-## Operations
-
-| HTTP API (shorthand)           | `elastic` CLI command                                                                         |
-| ------------------------------ | --------------------------------------------------------------------------------------------- |
-| `GET /`                        | `elastic es info`                                                                             |
-| `GET /{index}/_mapping`        | `elastic es indices get-mapping --index '<index>'`                                            |
-| `PUT /{index}`                 | `elastic es indices create --index '<index>' --mappings '<json>'`                             |
-| `DELETE /{index}`              | `elastic es indices delete --index '<index>'`                                                 |
-| `POST /{index}/_bulk` (helper) | `elastic es helpers bulk-ingest --index '<index>' --data-file '<path>' [--source-format csv]` |
-| `POST /_bulk`                  | `elastic es bulk --input-file '<operations.json>' [--refresh wait_for]`                       |
-| `POST /{index}/_refresh`       | `elastic es indices refresh --index '<index>'`                                                |
-| `GET /{index}/_count`          | `elastic es count --index '<index>'`                                                          |
