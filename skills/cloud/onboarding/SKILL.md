@@ -103,7 +103,8 @@ Cloud control-plane access is authenticated by an **Elastic Cloud API key** (org
 
 For detailed API schemas (role assignments, Cloud API keys, custom roles), see
 [references/api-reference.md](references/api-reference.md). For Elasticsearch-level role management beyond Cloud roles
-(native users, role mappings, DLS/FLS) see **elasticsearch-authz**.
+(native users, role mappings, DLS/FLS) see the
+[Elasticsearch user roles docs](https://www.elastic.co/docs/deploy-manage/users-roles/cluster-or-deployment-auth/user-roles).
 
 ## Jobs to be done
 
@@ -256,4 +257,5 @@ member's ID, email, and roles.
   months. Invitations expire after 72 hours by default. Cloud API keys inherit roles at creation and cannot be updated —
   revoke and recreate to change roles.
 - For creating and operating projects, traffic filters, and deployments, see **cloud-provisioning**; for ES-level role
-  management see **elasticsearch-authz**.
+  management see the
+  [Elasticsearch user roles docs](https://www.elastic.co/docs/deploy-manage/users-roles/cluster-or-deployment-auth/user-roles).

@@ -1,7 +1,7 @@
 {
-  "version": "0.9.0",
+  "version": "0.9.1",
   "source_repo": "elastic/agent-skills",
-  "sandbox_sha": "61514fe94dd3fb820b58e5bdbad039acc67e107a",
+  "sandbox_sha": "a030284e491662088bc2a7ffd08ce78141c7ecb1",
   "skills": {
     "skills/cloud/onboarding": {
       "name": "cloud-onboarding",

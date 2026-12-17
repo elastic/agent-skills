@@ -136,7 +136,8 @@ requests `vector`. Observability: set `product_tier` to `complete` (default) or 
    Kibana endpoints in the creation response are safe to share; the password is not.
 5. **Bootstrap a scoped API key.** Using the project context, create a scoped Elasticsearch API key with only the
    privileges the user needs via `POST /_security/api_key` (the project's Elasticsearch endpoint), then rely on that key
-   for all data-plane work. If the **elasticsearch-authn** skill is available, use it for full key lifecycle handling.
+   for all data-plane work. For key lifecycle details, see the
+   [Elasticsearch API keys docs](https://www.elastic.co/docs/deploy-manage/api-keys/elasticsearch-api-keys).
 
 ### Workflow: connect to an existing project
 
@@ -277,4 +278,4 @@ the template and stack version, then `POST cloud:/api/v1/deployments`, wait unti
   before deleting it.
 - Keep Serverless traffic filters and Hosted deployment traffic-filter rulesets separate — they are different APIs.
 - For granting user access and Cloud API keys, see **cloud-onboarding**; for Elasticsearch data-plane key lifecycle, see
-  **elasticsearch-authn**.
+  the [Elasticsearch API keys docs](https://www.elastic.co/docs/deploy-manage/api-keys/elasticsearch-api-keys).
