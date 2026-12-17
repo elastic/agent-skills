@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.9.1
+
+### Updated Skills
+
+- `skills/cloud/onboarding` (v0.3.1)
+- `skills/cloud/provisioning` (v0.3.1)
+
+### Generated Artifacts
+
+- Regenerated README skill table
+
 ## v0.9.0
 
 ### Updated Skills
