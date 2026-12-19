@@ -3,7 +3,7 @@
 How to compose, structure, and lay out a dashboard so it reads well. These rules apply to every dashboard you create or
 update through `PUT kbn:/api/dashboards/{id}`. Panel-level rules (chart type choice, titles, units, legends, colors)
 live in each panel type's reference: [Chart Design Guidelines](chart-design.md) for Lens,
-[Custom Content Panels](custom-content.md) for custom content.
+[Custom Content Panels](custom-content.md) for custom content, [Vega Panels](vega.md) for Vega.
 
 ## Composition
 

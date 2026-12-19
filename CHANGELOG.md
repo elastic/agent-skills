@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.9.2
+
+### Updated Skills
+
+- `skills/kibana/kibana-dashboards` (v0.5.1 → v0.6.0)
+
+### Generated Artifacts
+
+- Regenerated README skill table
+
 ## v0.9.1
 
 ### Updated Skills

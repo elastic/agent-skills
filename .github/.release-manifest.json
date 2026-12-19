@@ -1,7 +1,7 @@
 {
-  "version": "0.9.1",
+  "version": "0.9.2",
   "source_repo": "elastic/agent-skills",
-  "sandbox_sha": "a030284e491662088bc2a7ffd08ce78141c7ecb1",
+  "sandbox_sha": "a61b9489c1a56695f68d54d27813cd9097de0cd7",
   "skills": {
     "skills/cloud/onboarding": {
       "name": "cloud-onboarding",
@@ -73,7 +73,7 @@
     },
     "skills/kibana/kibana-dashboards": {
       "name": "kibana-dashboards",
-      "version": "0.5.1"
+      "version": "0.6.0"
     },
     "skills/kibana/kibana-workflows": {
       "name": "kibana-workflows",
