@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.9.2
+
+### Updated Skills
+
+- `skills/cloud/onboarding` (v0.3.1)
+- `skills/cloud/provisioning` (v0.3.1)
+- `skills/elasticsearch/elasticsearch-anomaly-detection` (v1.1.1)
+- `skills/elasticsearch/elasticsearch-index-design` (v0.1.1)
+- `skills/elasticsearch/elasticsearch-ingest` (v0.2.1)
+- `skills/elasticsearch/elasticsearch-onboarding` (v0.3.2)
+- `skills/elasticsearch/elasticsearch-reindex` (v0.2.2)
+- `skills/elasticsearch/elasticsearch-search-relevance` (v0.1.1)
+- `skills/kibana/kibana-agent-builder` (v0.3.1)
+- `skills/kibana/kibana-alerting-rules` (v0.4.2)
+- `skills/kibana/kibana-anomaly-detection` (v0.3.2)
+- `skills/kibana/kibana-cases` (v0.2.1)
+- `skills/kibana/kibana-context-engine` (v0.2.2)
+- `skills/kibana/kibana-dashboards` (v0.5.1 → v0.6.0)
+- `skills/kibana/kibana-workflows` (v0.5.1)
+- `skills/observability/service-reliability` (v0.4.4)
+- `skills/security/alert-analysis` (v0.1.1)
+- `skills/security/ml-integrations` (v0.2.2)
+
+### Generated Artifacts
+
+- Regenerated README skill table
+
 ## v0.9.1
 
 ### Updated Skills

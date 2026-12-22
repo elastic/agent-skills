@@ -6,7 +6,7 @@
 | `POST /.alerts-security.alerts-*/_search`       | `execute_read({"target":"elasticsearch","api":"search","project_id":"<project-id>","arguments":{"path":{"index":".alerts-security.alerts-*"},"body":<body>}})` |
 | `POST /_query`                                  | `execute_read({"target":"elasticsearch","api":"esql.query","project_id":"<project-id>","arguments":{"body":{"query":"<esql>"}}})`                              |
 | `POST /{index}/_count`                          | `execute_read({"target":"elasticsearch","api":"count","project_id":"<project-id>","arguments":{"path":{"index":"<index>"},"body":<body>}})`                    |
-| `POST kbn:/api/detection_engine/signals/status` | `execute_destructive({"target":"kibana","api":"security-detections-api.set-alerts-status","project_id":"<project-id>","arguments":{"body":<body>}})`           |
+| `POST kbn:/api/detection_engine/signals/status` | `execute_any({"target":"kibana","api":"security-detections-api.set-alerts-status","project_id":"<project-id>","arguments":{"body":<body>}})`                   |
 
 ## Notes
 

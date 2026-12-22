@@ -2,13 +2,13 @@
 
 | HTTP API (shorthand)     | MCP tool invocation                                                                                                                                   |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DELETE /{index}`        | `execute_destructive({"target":"elasticsearch","api":"indices.delete","project_id":"<project-id>","arguments":{"path":{"index":"<index>"}}})`         |
+| `DELETE /{index}`        | `execute_any({"target":"elasticsearch","api":"indices.delete","project_id":"<project-id>","arguments":{"path":{"index":"<index>"}}})`                 |
 | `GET /`                  | `execute_read({"target":"elasticsearch","api":"info","project_id":"<project-id>"})`                                                                   |
 | `GET /{index}/_count`    | `execute_read({"target":"elasticsearch","api":"count","project_id":"<project-id>","arguments":{"path":{"index":"<index>"}}})`                         |
 | `GET /{index}/_mapping`  | `execute_read({"target":"elasticsearch","api":"indices.get_mapping","project_id":"<project-id>","arguments":{"path":{"index":"<index>"}}})`           |
-| `POST /_bulk`            | `execute_destructive({"target":"elasticsearch","api":"bulk","project_id":"<project-id>","arguments":{"body":<ndjson>}})`                              |
-| `POST /{index}/_bulk`    | `execute_destructive({"target":"elasticsearch","api":"bulk","project_id":"<project-id>","arguments":{"path":{"index":"<index>"},"body":<ndjson>}})`   |
-| `POST /{index}/_refresh` | `execute_destructive({"target":"elasticsearch","api":"indices.refresh","project_id":"<project-id>","arguments":{"path":{"index":"<index>"}}})`        |
+| `POST /_bulk`            | `execute_any({"target":"elasticsearch","api":"bulk","project_id":"<project-id>","arguments":{"body":<ndjson>}})`                                      |
+| `POST /{index}/_bulk`    | `execute_any({"target":"elasticsearch","api":"bulk","project_id":"<project-id>","arguments":{"path":{"index":"<index>"},"body":<ndjson>}})`           |
+| `POST /{index}/_refresh` | `execute_any({"target":"elasticsearch","api":"indices.refresh","project_id":"<project-id>","arguments":{"path":{"index":"<index>"}}})`                |
 | `PUT /{index}`           | `execute_write({"target":"elasticsearch","api":"indices.create","project_id":"<project-id>","arguments":{"path":{"index":"<index>"},"body":<body>}})` |
 
 ## Notes

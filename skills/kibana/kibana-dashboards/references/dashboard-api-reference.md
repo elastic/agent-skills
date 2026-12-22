@@ -228,6 +228,22 @@ Or with inline definition (recommended — properties are at config root, not ne
 }
 ```
 
+### vega (Vega)
+
+> **Note:** Requires Kibana 9.7+. Read [Vega Panels](vega.md) before writing one.
+
+```json
+{
+  "type": "vega",
+  "id": "unique-id",
+  "grid": { "x": 0, "y": 0, "w": 24, "h": 15 },
+  "config": {
+    "title": "Requests and latency",
+    "spec": { "format": "json", "value": { "$schema": "https://vega.github.io/schema/vega-lite/v6.json" } }
+  }
+}
+```
+
 ### links (Dashboard Links)
 
 > **Note:** The `links` panel type may not be available in all Kibana versions.
