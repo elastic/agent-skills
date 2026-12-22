@@ -10,3 +10,4 @@ instead of the setting.
 | `styling: { areas: { fill: "gradient" } }`                | 9.6   | Omit `styling.areas`; areas render with a solid fill                         |
 | `custom_content` panel                                    | 9.6   | Markdown for notes, Lens for data                                            |
 | Several queries in a `custom_content` `esql_query`        | 9.7   | One query per panel                                                          |
+| `vega` panel                                              | 9.7   | A custom content panel on 9.6, else the closest Lens chart; tell the user    |

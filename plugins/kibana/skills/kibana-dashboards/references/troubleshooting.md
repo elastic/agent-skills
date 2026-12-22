@@ -29,4 +29,5 @@
 | Control fails validation                          | Missing `data_view_id`                                                              | Look the data view up with `GET kbn:/api/data_views`, create one, or source the options from ES\|QL instead   |
 | Panels overlap or leave gaps                      | Coordinates not recomputed                                                          | Reflow with the positioning rules in the Dashboard Design Guidelines                                          |
 
-For custom content panels, see [Edge cases](custom-content.md#edge-cases).
+For custom content and Vega panels, see the Edge cases in [Custom Content Panels](custom-content.md#edge-cases) and
+[Vega Panels](vega.md#edge-cases).

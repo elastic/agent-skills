@@ -6,7 +6,7 @@ description: >
   their deployment, or improve layout, sections, controls, or chart design.
 metadata:
   author: elastic
-  version: 0.5.1
+  version: 0.6.0
   universal: true
 compatibility: Kibana 9.4 or later (Dashboards and Visualizations APIs) with matching
   Elasticsearch, self-managed, Elastic Cloud Hosted, or Elastic Cloud Serverless.
@@ -199,7 +199,8 @@ gradient area fill, and custom content panels need 9.5 or 9.6; on older clusters
 and text, lists mixing text and badges), or for charts Lens cannot express, such as small multiples, scatter or bubble
 plots, gantt timelines, calendar heatmaps, and Sankey diagrams. It follows
 [Custom Content Panels](references/custom-content.md) instead of the Lens rules: theme tokens only, no JavaScript, one
-ES|QL query on 9.6 (up to 10 on 9.7+).
+ES|QL query on 9.6 (up to 10 on 9.7+). Use a `vega` panel (9.7+) only when the user asks for Vega. It follows
+[Vega Panels](references/vega.md) instead of the Lens rules.
 
 **Lens charts** ([Chart Design Guidelines](references/chart-design.md))
 
