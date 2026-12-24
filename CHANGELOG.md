@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.9.3
+
+### Updated Skills
+
+- `skills/observability/service-reliability` (v0.4.4 → v0.5.0)
+
+### Generated Artifacts
+
+- Regenerated README skill table
+
 ## v0.9.2
 
 ### Updated Skills

@@ -17,8 +17,9 @@ compatibility: >
   app and at least one configured monitor location.
 metadata:
   author: elastic
-  version: 0.4.4
+  version: 0.5.0
   universal: true
+experimental: true
 ---
 
 # Service Reliability
